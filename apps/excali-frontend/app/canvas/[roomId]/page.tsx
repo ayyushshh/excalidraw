@@ -3,12 +3,6 @@
 
 import { useRef, useEffect, useState } from "react";
 import {
-    initDrawLogic,
-    drawAllShapes,
-    existingShapes,
-} from "@/draw/page";
-
-import {
     RectangleHorizontal,
     Circle,
     MoveRight,
@@ -18,6 +12,12 @@ import {
     Image as ImageIcon,
     Eraser,
 } from "lucide-react";
+
+import {
+    drawAllShapes,
+    existingShapes,
+    initDrawLogic,
+} from "@/draw/page";
 
 type TextInput = {
     x: number;
@@ -31,19 +31,69 @@ type Tool =
     | "Line"
     | "Text"
     | "Pointer"
-    | "Diamond"
+    | "diamond"
     | "Image"
-    | "Eraser";
+    | "eraser";
 
-function Page() {
+type ToolButtonProps = {
+    label: string;
+    active: boolean;
+    onClick: () => void;
+    children: React.ReactNode;
+};
+
+function ToolButton({
+    label,
+    active,
+    onClick,
+    children,
+}: ToolButtonProps) {
+    return (
+        <button
+            type="button"
+            title={label}
+            aria-label={label}
+            aria-pressed={active}
+            onClick={onClick}
+            className={`
+                group relative flex h-10 w-10 items-center
+                justify-center rounded-lg
+                transition-all duration-150
+                ${
+                    active
+                        ? "bg-violet-500/20 text-violet-300 ring-1 ring-violet-400/40"
+                        : "text-gray-300 hover:bg-white/10 hover:text-white"
+                }
+            `}
+        >
+            {children}
+
+            <span
+                className="
+                    pointer-events-none absolute left-1/2 top-12
+                    z-50 -translate-x-1/2 whitespace-nowrap
+                    rounded-md border border-white/10
+                    bg-[#202024] px-2 py-1
+                    text-xs text-white shadow-lg
+                    opacity-0 transition-opacity
+                    group-hover:opacity-100
+                "
+            >
+                {label}
+            </span>
+        </button>
+    );
+}
+
+export default function Page() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     const [shapes, setShapes] = useState<Tool>("Pointer");
     const [textInput, setTextInput] = useState<TextInput | null>(null);
 
-    // Initialize the canvas and draw existing shapes.
     useEffect(() => {
         const canvas = canvasRef.current;
+
         if (!canvas) return;
 
         canvas.width = window.innerWidth;
@@ -56,28 +106,29 @@ function Page() {
         }
     }, []);
 
-    // Initialize drawing logic for drag-based tools.
     useEffect(() => {
         const canvas = canvasRef.current;
+
         if (!canvas) return;
 
         if (
             shapes === "Rectangle" ||
             shapes === "Circle" ||
             shapes === "Line" ||
-            shapes === "Diamond"
+            shapes === "diamond" ||
+            shapes === "eraser"
         ) {
             return initDrawLogic(canvas, shapes);
         }
     }, [shapes]);
 
-    // Clicking the canvas in Text mode opens an editor.
     const handleCanvasClick = (
         e: React.MouseEvent<HTMLCanvasElement>
     ) => {
         if (shapes !== "Text") return;
 
         const canvas = canvasRef.current;
+
         if (!canvas) return;
 
         const rect = canvas.getBoundingClientRect();
@@ -89,7 +140,6 @@ function Page() {
         });
     };
 
-    // Save the text as a normal canvas shape.
     const finishTextEditing = (input: TextInput | null) => {
         if (!input) return;
 
@@ -131,77 +181,101 @@ function Page() {
     };
 
     return (
-        <div className="h-screen w-full bg-[#121212] relative overflow-hidden">
+        <div
+            className="
+                relative h-screen w-full overflow-hidden
+                bg-[#121212]
+            "
+        >
             <canvas
                 ref={canvasRef}
                 onClick={handleCanvasClick}
-                className="absolute inset-0 block w-full h-full"
+                className="
+                    absolute inset-0 block
+                    h-full w-full
+                "
             />
 
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center justify-center gap-3 bg-[#232329] backdrop-blur-md p-3 rounded-md">
-                <button
-                    type="button"
+            <div
+                className="
+                    absolute left-1/2 top-4 z-30
+                    flex -translate-x-1/2 items-center gap-1.5
+                    rounded-xl border border-white/10
+                    bg-[#232329]/95 p-2
+                    shadow-2xl shadow-black/30
+                    backdrop-blur-xl
+                "
+            >
+                <ToolButton
+                    label="Rectangle"
+                    active={shapes === "Rectangle"}
                     onClick={() => selectTool("Rectangle")}
-                    className="text-gray-50 px-4 py-2 rounded-md active:scale-95"
                 >
-                    <RectangleHorizontal className="w-5 h-5" />
-                </button>
+                    <RectangleHorizontal
+                        size={19}
+                        strokeWidth={1.8}
+                    />
+                </ToolButton>
 
-                <button
-                    type="button"
+                <ToolButton
+                    label="Circle"
+                    active={shapes === "Circle"}
                     onClick={() => selectTool("Circle")}
-                    className="text-gray-50 px-4 py-2 rounded-md active:scale-95"
                 >
-                    <Circle className="w-5 h-5" />
-                </button>
+                    <Circle size={19} strokeWidth={1.8} />
+                </ToolButton>
 
-                <button
-                    type="button"
+                <ToolButton
+                    label="Line"
+                    active={shapes === "Line"}
                     onClick={() => selectTool("Line")}
-                    className="text-gray-50 px-4 py-2 rounded-md active:scale-95"
                 >
-                    <MoveRight className="w-5 h-5" />
-                </button>
+                    <MoveRight size={19} strokeWidth={1.8} />
+                </ToolButton>
 
-                <button
-                    type="button"
-                    onClick={() => selectTool("Pointer")}
-                    className="text-gray-50 px-4 py-2 rounded-md active:scale-95"
+                <ToolButton
+                    label="Diamond"
+                    active={shapes === "diamond"}
+                    onClick={() => selectTool("diamond")}
                 >
-                    <Hand className="w-5 h-5" />
-                </button>
+                    <Diamond size={19} strokeWidth={1.8} />
+                </ToolButton>
 
-                <button
-                    type="button"
+                <div className="mx-1 h-7 w-px bg-white/10" />
+
+                <ToolButton
+                    label="Text"
+                    active={shapes === "Text"}
                     onClick={() => selectTool("Text")}
-                    className={`px-4 py-2 rounded-md active:scale-95 text-gray-50`}
                 >
-                    <Type className="w-5 h-5" />
-                </button>
+                    <Type size={19} strokeWidth={1.8} />
+                </ToolButton>
 
-                <button
-                    type="button"
-                    onClick={() => selectTool("Diamond")}
-                    className="text-gray-50 px-4 py-2 rounded-md active:scale-95"
-                >
-                    <Diamond className="w-5 h-5" />
-                </button>
-
-                <button
-                    type="button"
+                <ToolButton
+                    label="Image"
+                    active={shapes === "Image"}
                     onClick={() => selectTool("Image")}
-                    className="text-gray-50 px-4 py-2 rounded-md active:scale-95"
                 >
-                    <ImageIcon className="w-5 h-5" />
-                </button>
+                    <ImageIcon size={19} strokeWidth={1.8} />
+                </ToolButton>
 
-                <button
-                    type="button"
-                    onClick={() => selectTool("Eraser")}
-                    className="text-gray-50 px-4 py-2 rounded-md active:scale-95"
+                <div className="mx-1 h-7 w-px bg-white/10" />
+
+                <ToolButton
+                    label="Pointer"
+                    active={shapes === "Pointer"}
+                    onClick={() => selectTool("Pointer")}
                 >
-                    <Eraser className="w-5 h-5" />
-                </button>
+                    <Hand size={19} strokeWidth={1.8} />
+                </ToolButton>
+
+                <ToolButton
+                    label="Eraser"
+                    active={shapes === "eraser"}
+                    onClick={() => selectTool("eraser")}
+                >
+                    <Eraser size={19} strokeWidth={1.8} />
+                </ToolButton>
             </div>
 
             {textInput && (
@@ -213,11 +287,16 @@ function Page() {
                         const value = e.target.value;
 
                         setTextInput((prev) =>
-                            prev ? { ...prev, value } : null
+                            prev
+                                ? { ...prev, value }
+                                : null
                         );
                     }}
                     onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey) {
+                        if (
+                            e.key === "Enter" &&
+                            !e.shiftKey
+                        ) {
                             e.preventDefault();
                             e.currentTarget.blur();
                         }
@@ -238,11 +317,15 @@ function Page() {
                         lineHeight: "24px",
                         overflow: "hidden",
                     }}
-                    className="z-20 resize-none bg-transparent text-gray-300 border border-transparent outline-none p-0"
+                    className="
+                        z-20 resize-none
+                        border border-transparent
+                        bg-transparent p-0
+                        text-gray-300 outline-none
+                    "
+                    placeholder="Type something..."
                 />
             )}
         </div>
     );
 }
-
-export default Page;
