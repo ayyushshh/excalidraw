@@ -44,6 +44,12 @@ type Shape = {
 }
 export const existingShapes: Shape[] = [];
 
+interface textData{
+    x: number,
+    y: number,
+    value: string
+}
+
 export function drawAllShapes(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, existingShapes: Shape[]) {
     existingShapes.forEach( (shape) => {
         if (shape.type === "rect") {
@@ -84,22 +90,50 @@ export function drawAllShapes(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasE
             ctx.stroke();
             ctx.restore();
         }
-        if(shape.type === "text") {
-            ctx.save();
-            ctx.font = `${shape.fontWeight ?? "normal"} ${shape.fontSize ?? "16px"} sans-serif`;
-            ctx.fillStyle = shape.color ?? "#c2255c";
-            ctx.fillText(shape.text, shape.x, shape.y);
-            ctx.restore();
-        }
+        
+    if (shape.type === "text") {
+        ctx.save();
+
+        const fontSizes = {
+            small: 14,
+            medium: 18,
+            large: 26,
+        };
+
+        const fontSize = fontSizes[shape.fontSize ?? "medium"];
+
+        const fontWeight =
+            shape.fontWeight === "extra-bold"
+                ? "900"
+                : shape.fontWeight ?? "normal";
+
+        ctx.font = `${fontWeight} ${fontSize}px virgil`;
+        ctx.fillStyle = shape.color ?? "#d1d5db";
+        ctx.textBaseline = "top";
+
+        const lines = shape.text.split("\n");
+
+        lines.forEach((line, index) => {
+            ctx.fillText(
+                line,
+                shape.x,
+                shape.y + index * (fontSize + 4)
+            );
+        });
+
+        ctx.restore();
+    }
+
     })
 }
 
 
-type Tool = "Rectangle" | "Circle" | "Line" | "Text";
+type Tool = "Rectangle" | "Circle" | "Line" | "Text" | "Move" | "Diamond";
 
 export function initDrawLogic(
     canvas: HTMLCanvasElement,
-    selectedTool: Tool
+    selectedTool: Tool,
+    textData?: textData
 ) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -181,12 +215,11 @@ export function initDrawLogic(
             ctx.stroke();
             ctx.restore();
         }
-
         if (selectedTool === "Text") {
             ctx.save();
             //will add font later
             ctx.fillStyle = "#c2255c";
-            ctx.fillText( , startX, startY);
+            ctx.fillText("Hello World", startX, startY);
             ctx.restore();
         }
     };
