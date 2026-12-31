@@ -1,6 +1,6 @@
 # Drawing frontend study guide
 
-From `apps/excali-frontend`, run `pnpm dev` and open `/canvas/study` on the local server. The root route is a placeholder. The dynamic room URL renders the drawing application. Each room restores its own drawing from localStorage in this browser.
+Start the HTTP service and frontend using the [product guide](PRODUCT.md). Sign in, then create or join a room. The editor restores the room drawing from localStorage. The numbered chapters below are a snapshot of the drawing implementation before the product redesign. The editor component now lives at `components/editor/RoomEditor.tsx`.
 
 ## Where to begin
 

@@ -1,0 +1,230 @@
+.nav-wrap {
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+    position: relative;
+    z-index: 5;
+    background: var(--paper);
+}
+.topbar,
+footer {
+    width: min(1260px, 92%);
+    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+.topbar {
+    height: 76px;
+}
+.topbar nav,
+.nav-buttons,
+.actions {
+    display: flex;
+    align-items: center;
+}
+.topbar nav {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 32px;
+    font-size: 14px;
+    font-weight: 510;
+    letter-spacing: -0.2px;
+}
+.topbar nav a:hover,
+footer a:not(.brand):hover,
+.back:hover {
+    color: var(--accent);
+}
+.nav-buttons {
+    gap: 6px;
+}
+.nav-buttons .btn {
+    min-height: 36px;
+}
+.topbar .hamburger,
+.topbar nav a:last-child {
+    display: none;
+}
+.hero {
+    position: relative;
+    margin: auto;
+    text-align: center;
+    max-width: 1220px;
+    padding: clamp(60px, 6.2vw, 100px) 20px clamp(50px, 5vw, 80px);
+}
+.headline,
+.preview {
+    animation: arrive 0.45s ease-out;
+}
+@keyframes arrive {
+    from {
+        opacity: 0.2;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@keyframes appear {
+    from {
+        opacity: 0.25;
+    }
+    to {
+        opacity: 1;
+    }
+}
+.hero h1 {
+    font-size: clamp(60px, 6.2vw, 84px);
+    font-weight: 710;
+    letter-spacing: -0.048em;
+    word-spacing: 0.025em;
+    line-height: 1.02;
+}
+.hero h1 span {
+    display: inline-block;
+    position: relative;
+}
+.hero h1 svg {
+    position: absolute;
+    width: 101%;
+    height: 0.27em;
+    bottom: -0.22em;
+    left: 0;
+}
+.headline p {
+    margin: 32px auto 26px;
+    color: var(--muted);
+    font-size: clamp(17px, 1.45vw, 21px);
+    line-height: 1.45;
+    letter-spacing: -0.38px;
+}
+.actions {
+    gap: 12px;
+    justify-content: center;
+}
+.actions .btn {
+    height: 48px;
+    padding: 0 25px;
+    font-size: 16px;
+    gap: 12px;
+}
+.actions .primary:hover svg {
+    transform: translateX(3px);
+}
+.actions svg {
+    transition: transform 0.15s;
+}
+.plane,
+.artist,
+.hero-star,
+.drag-note,
+.reset-artist {
+    position: absolute;
+}
+.plane {
+    width: 17%;
+    left: 4%;
+    top: 28%;
+    transform: rotate(-6deg);
+}
+.hero-star {
+    top: 14%;
+    left: 21%;
+    transform: rotate(-12deg) scale(0.8);
+}
+.artist {
+    z-index: 2;
+    top: 35%;
+    right: 9%;
+    width: clamp(115px, 13%, 158px);
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+.artist:active {
+    cursor: grabbing;
+}
+.artist svg {
+    width: 100%;
+    overflow: visible;
+    animation: breathe 4s ease-in-out infinite;
+}
+.artist .head,
+.artist .blink,
+.artist .wave,
+.artist .feet {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.artist .head {
+    transition: transform 0.18s;
+    transform-origin: 50% 90%;
+}
+.artist:hover .head {
+    transform: rotate(-7deg) translateY(-3px);
+}
+.artist .blink {
+    animation: blink 5.1s infinite;
+}
+.artist .pupils {
+    transform: var(--look);
+    transition: transform 0.09s;
+}
+.artist[data-wave="true"] .wave,
+.artist:active .feet {
+    transform-origin: 88% 80%;
+    animation: wave 0.65s ease-in-out;
+}
+.artist:active .feet {
+    transform-origin: 50% 0;
+    animation-iteration-count: infinite;
+}
+@keyframes breathe {
+    50% {
+        transform: translateY(-3px) rotate(1.5deg);
+    }
+}
+@keyframes blink {
+    0%,
+    93%,
+    98%,
+    100% {
+        transform: scaleY(1);
+    }
+    95% {
+        transform: scaleY(0.06);
+    }
+}
+@keyframes wave {
+    20%,
+    60% {
+        transform: rotate(32deg);
+    }
+    40%,
+    80% {
+        transform: rotate(-12deg);
+    }
+}
+.drag-note,
+.reset-artist {
+    color: var(--muted);
+    right: 5%;
+    top: 20%;
+    font: 600 23px Caveat;
+    transform: rotate(8deg);
+}
+.drag-note svg {
+    margin: 0 0 0 -24px;
+    transform: rotate(-12deg);
+}
+.reset-artist {
+    font: 500 13px var(--font-inter);
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    transform: none;
+    padding: 6px;
+    z-index: 3;
+}

@@ -1,0 +1,221 @@
+.auth-shell {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100dvh;
+}
+.auth-side,
+.auth-art,
+.dashboard,
+.room-box {
+    display: flex;
+    flex-direction: column;
+}
+.auth-side {
+    padding: 26px 7%;
+    justify-content: space-between;
+    gap: 42px;
+}
+.auth-side section {
+    width: min(100%, 380px);
+    margin: auto;
+}
+.auth-nav {
+    display: flex;
+    justify-content: space-between;
+}
+.auth-shell h1,
+.dashboard h1 {
+    font-size: clamp(32px, 3vw, 40px);
+    letter-spacing: -0.043em;
+    line-height: 1.14;
+    font-weight: 700;
+    margin: 0 0 10px;
+    overflow-wrap: anywhere;
+}
+.auth-art {
+    position: relative;
+    background: var(--warm);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+.auth-art .plane {
+    top: 12%;
+    width: 27%;
+    left: 8%;
+}
+.auth-art div > svg:nth-child(2) {
+    width: 230px;
+    margin: auto auto 36px;
+}
+.auth-art div > svg:first-child {
+    position: absolute;
+    right: 20%;
+    top: 26%;
+}
+.auth-art h2 {
+    font-size: clamp(34px, 3.5vw, 52px);
+}
+.back {
+    font-size: 14px;
+    width: fit-content;
+}
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    text-align: left;
+    margin: 30px 0 20px;
+}
+.fields label {
+    font-size: 14px;
+    font-weight: 550;
+}
+.fields input:not([type="hidden"]) {
+    display: block;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    border-radius: 8px;
+    padding: 0 13px;
+    height: 46px;
+    width: 100%;
+    margin-top: 6px;
+    font-weight: 400;
+    font-size: 16px;
+    box-shadow: 0 1px 2px #18131006;
+}
+.fields input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+.password {
+    position: relative;
+    margin-top: -18px;
+}
+.password input {
+    padding-right: 44px !important;
+}
+.password button {
+    position: absolute;
+    top: 10px;
+    right: 5px;
+}
+.fields .btn {
+    min-height: 46px;
+    font-size: 15px;
+    margin-top: 4px;
+}
+.fields .error {
+    color: #c33122;
+    font-size: 14px;
+}
+[data-theme="dark"] .fields .error {
+    color: #ff9286;
+}
+.auth-side .alternate {
+    text-align: center;
+    font-size: 14px;
+}
+.dashboard {
+    width: min(92%, 520px);
+    text-align: center;
+    align-items: center;
+    margin: clamp(42px, 9vh, 125px) auto;
+}
+.dashboard > svg {
+    margin-bottom: 16px;
+}
+.room-box {
+    width: 100%;
+    padding: 22px 26px;
+    margin: 32px 0 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+.room-tabs {
+    display: flex;
+    background: var(--well);
+    padding: 4px;
+    border-radius: 10px;
+}
+.room-tabs button {
+    border-radius: 7px;
+    font-size: 14px;
+    flex: 1;
+    font-weight: 540;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+}
+.room-tabs button[aria-pressed="true"] {
+    background: var(--raised);
+    box-shadow: 0 1px 3px #0002;
+}
+.room-box form {
+    margin-bottom: 0;
+}
+.room-box p,
+.local-note {
+    font-size: 13px;
+}
+.room-box label + p {
+    margin-top: -10px;
+}
+.local-note {
+    max-width: 390px;
+}
+.user-menu {
+    position: relative;
+}
+.account {
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 8px;
+    list-style: none;
+}
+.account::-webkit-details-marker {
+    display: none;
+}
+.account span {
+    display: grid;
+    place-items: center;
+    background: var(--active);
+    color: var(--accent);
+    width: 30px;
+    height: 30px;
+    font-weight: 650;
+    border-radius: 50%;
+}
+.user-menu > div {
+    position: absolute;
+    right: 0;
+    top: 48px;
+    background: var(--surface);
+    padding: 12px;
+    min-width: 180px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+.user-menu strong {
+    display: block;
+    padding: 4px 8px 10px;
+    border-bottom: 1px solid var(--line);
+}
+.user-menu form button {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 8px;
+    border-radius: 6px;
+    margin-top: 6px;
+}
+.user-menu form button:hover {
+    background: var(--hover);
+}

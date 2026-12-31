@@ -1,43 +1,13 @@
-@font-face {
-    font-family: "Caveat";
-    src: url("/fonts/caveat/Caveat.ttf") format("truetype");
-    font-weight: 400 700;
-    font-display: swap;
-}
-
 .drawing-app {
-    --paper: #fafafa;
-    --surface: #ffffff;
-    --ink: #282936;
-    --muted: #636573;
-    --line: #e5e5ec;
-    --well: #f2f2f6;
-    --hover: #eaeaf1;
-    --accent: #6356d6;
-    --active: #eae7ff;
-    --shadow: 0 2px 5px #20203708, 0 6px 22px #20203708;
-    color-scheme: light;
     color: var(--ink);
     background: var(--paper);
     position: relative;
     height: 100dvh;
     overflow: hidden;
-    font-family: var(--font-geist-sans), Arial, sans-serif;
+    font-family: var(--font-inter), Arial, sans-serif;
     font-size: 13px;
 }
-.drawing-app[data-theme="dark"] {
-    color-scheme: dark;
-    --paper: #161619;
-    --surface: #232329;
-    --ink: #f1f1f5;
-    --muted: #bbbcc9;
-    --line: #393941;
-    --well: #303038;
-    --hover: #40404c;
-    --accent: #c0b7ff;
-    --active: #463e70;
-    --shadow: 0 3px 15px #0002;
-}
+
 .drawing-app .surface {
     position: absolute;
     z-index: 30;
@@ -53,8 +23,8 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 34px;
-    height: 34px;
+    width: 32px;
+    height: 32px;
     border-radius: 7px;
     color: inherit;
     cursor: pointer;
@@ -81,8 +51,8 @@
     left: 50%;
     transform: translateX(-50%);
     display: flex;
-    gap: 2px;
-    padding: 5px;
+    gap: 3px;
+    padding: 4px;
 }
 .tools button:is([aria-label="Rectangle"], [aria-label="Eraser"]) {
     margin-left: 10px;
@@ -114,7 +84,7 @@
 }
 .drawing-app .theme-toggle {
     top: 12px;
-    right: 16px;
+    right: 86px;
     width: 42px;
     height: 42px;
 }
@@ -154,7 +124,7 @@
     height: 40px;
 }
 .drawing-app .properties {
-    width: 222px;
+    width: 214px;
     max-height: calc(100dvh - 146px);
     overflow: auto;
     overscroll-behavior: contain;
@@ -288,33 +258,6 @@
         height: 26px;
     }
 }
-@media (max-width: 610px) {
-    .drawing-app .tools {
-        top: 8px;
-        left: 8px;
-        right: 58px;
-        transform: none;
-        overflow-x: auto;
-        scrollbar-width: thin;
-    }
-    .tools .tool-tip {
-        display: none;
-    }
-    .drawing-app .theme-toggle {
-        top: 8px;
-        right: 8px;
-    }
-    .drawing-app .properties,
-    .drawing-app .panel-toggle {
-        left: 8px;
-        top: 72px;
-    }
-    .drawing-app .properties {
-        width: min(210px, calc(100vw - 16px));
-        padding: 10px;
-        gap: 10px;
-    }
-}
 @media (max-height: 510px) {
     .drawing-app .properties {
         gap: 10px;
@@ -326,5 +269,91 @@
     .drawing-app .edit-controls {
         bottom: 72px;
         right: 8px;
+    }
+}
+
+.drawing-app .room-menu,
+.drawing-app .user-menu {
+    position: absolute;
+    top: 12px;
+    z-index: 31;
+    right: 14px;
+}
+.drawing-app .room-menu {
+    display: flex;
+    align-items: center;
+    padding: 4px;
+    left: 14px;
+    right: auto;
+    gap: 4px;
+    height: 42px;
+}
+.room-menu strong {
+    max-width: min(16vw, 210px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 550;
+}
+.room-menu a {
+    width: 32px;
+    height: 32px;
+}
+.drawing-app .account {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 6px;
+    box-shadow: var(--shadow);
+    border-radius: 12px;
+    height: 42px;
+}
+.drawing-app .user-menu form button,
+.drawing-app .room-menu .link-message {
+    width: auto;
+    padding: 8px 10px;
+}
+.drawing-app .room-menu .link-message {
+    position: absolute;
+    top: 48px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    height: auto;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+}
+.drawing-app .surface {
+    animation: appear 0.15s ease-out;
+}
+@media (max-width: 920px) {
+    .drawing-app .tools {
+        top: 64px;
+        max-width: calc(100% - 16px);
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+    .tools .tool-tip {
+        display: none;
+    }
+    .drawing-app .properties,
+    .drawing-app .panel-toggle {
+        left: 8px;
+        top: 120px;
+    }
+    .drawing-app .properties {
+        max-height: calc(100dvh - 202px);
+        width: min(210px, calc(100vw - 16px));
+        padding: 10px;
+        gap: 10px;
+    }
+    .room-menu strong {
+        max-width: calc(100vw - 248px);
+    }
+}
+@media (max-width: 540px) {
+    .drawing-app .zoom-controls {
+        left: 8px !important;
+    }
+    .drawing-app .properties {
+        max-height: calc(100dvh - 254px);
     }
 }

@@ -13,7 +13,7 @@ export default function ZoomControls({ scale, zoom, reset }: Props) {
             role="group"
             aria-label="Canvas zoom"
             onMouseDown={(event) => event.preventDefault()}
-            style={{ left: process.env.NODE_ENV === "development" ? 72 : 20 }}
+            style={{ left: 16 }}
             className="surface zoom-controls"
         >
             <button

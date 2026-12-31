@@ -1,0 +1,239 @@
+@media (max-width: 960px) {
+    .topbar nav {
+        gap: 18px;
+        left: 46%;
+    }
+    .hero-star {
+        left: 13%;
+    }
+    .plane {
+        left: 2%;
+    }
+    .artist {
+        right: 4%;
+    }
+    .drag-note {
+        right: 2%;
+    }
+    .features,
+    .future {
+        gap: 32px;
+    }
+}
+@media (max-width: 820px) {
+    .topbar {
+        height: 64px;
+    }
+    .nav-buttons {
+        gap: 2px;
+    }
+    .topbar nav,
+    .nav-buttons .btn:not(.primary) {
+        display: none;
+    }
+    .topbar .hamburger {
+        display: inline-flex;
+    }
+    .topbar nav[data-open="true"] {
+        display: flex;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        transform: none;
+        flex-direction: column;
+        width: 100%;
+        align-items: stretch;
+        padding: 16px 6%;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        gap: 0;
+    }
+    .topbar nav a,
+    .topbar nav a:last-child {
+        display: block;
+        padding: 12px;
+    }
+    .hero {
+        padding: 58px 18px 52px;
+    }
+    .hero h1 {
+        font-size: 7.65vw;
+    }
+    .artist {
+        right: 2%;
+        width: 15%;
+        top: 46%;
+    }
+    .drag-note {
+        top: 32%;
+        font-size: 19px;
+    }
+    .drag-note svg {
+        width: 32px;
+        height: 24px;
+        margin-left: -8px;
+    }
+    .plane {
+        top: 40%;
+        width: 16%;
+    }
+    .hero-star {
+        left: 8%;
+        top: 10%;
+    }
+    .section {
+        padding: 64px 0;
+    }
+    .features,
+    .future,
+    .steps,
+    .auth-shell {
+        grid-template-columns: 1fr;
+    }
+    .steps {
+        gap: 32px;
+    }
+    .auth-art {
+        display: none;
+    }
+    .auth-side {
+        min-height: 100dvh;
+    }
+    footer > div {
+        width: 100%;
+    }
+}
+@media (max-width: 630px) {
+    .hero {
+        padding: 44px 16px 142px;
+    }
+    .hero h1 {
+        font-size: clamp(35px, 11vw, 57px);
+    }
+    .headline p {
+        font-size: 16px;
+        max-width: 340px;
+        margin: 24px auto 21px;
+    }
+    .wide,
+    .hero-star,
+    .swatch,
+    .preview-comment,
+    .preview-tag,
+    .fake-zoom {
+        display: none;
+    }
+    .actions .btn {
+        height: 44px;
+        font-size: 15px;
+        padding: 0 19px;
+    }
+    .artist {
+        width: 108px;
+        top: auto;
+        bottom: 12px;
+        right: 21%;
+    }
+    .drag-note,
+    .reset-artist {
+        top: auto;
+        bottom: 72px;
+        right: 5%;
+        font-size: 16px;
+    }
+    .reset-artist {
+        font-size: 12px;
+        bottom: 10px;
+    }
+    .plane {
+        width: 106px;
+        top: auto;
+        bottom: 24px;
+        left: 10%;
+    }
+    .preview {
+        width: 94%;
+    }
+    .preview-board {
+        aspect-ratio: 1.65;
+        background-size: 14px 14px;
+    }
+    .plan {
+        position: absolute;
+        width: 124%;
+        height: auto;
+        left: -18%;
+        top: 6%;
+    }
+    .board-name {
+        display: none;
+    }
+    .fake-tools {
+        z-index: 1;
+        top: 4%;
+        padding: 1cqw;
+        gap: 1cqw;
+    }
+    .fake-tools span {
+        width: 5cqw;
+        height: 5cqw;
+    }
+    .chip svg {
+        height: 3cqw;
+        width: 3cqw;
+    }
+    .peer {
+        font-size: 2.3cqw;
+    }
+    .mia {
+        left: 17%;
+        top: 46%;
+    }
+    .sam {
+        left: 62%;
+        top: 37%;
+    }
+    .peer svg {
+        width: 4cqw;
+        height: 4cqw;
+    }
+    .preview figcaption {
+        font-size: 12px;
+        padding: 0 8px;
+    }
+    .room-box {
+        padding: 16px;
+    }
+    .topbar {
+        gap: 8px;
+    }
+    .brand {
+        font-size: 21px;
+    }
+    .brand svg {
+        width: 31px;
+    }
+    footer {
+        gap: 16px;
+    }
+}
+
+[data-theme="dark"] .artist svg,
+[data-theme="dark"] .auth-art div > svg:nth-child(2) {
+    filter: drop-shadow(1px 0 white) drop-shadow(-1px 0 white)
+        drop-shadow(0 1px white) drop-shadow(0 -1px white);
+}
+@media (min-width: 631px) and (max-width: 760px) {
+    .headline p {
+        max-width: 390px;
+    }
+    .hero .wide {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .artist:hover .head,
+    .artist .pupils {
+        transform: none;
+    }
+}
