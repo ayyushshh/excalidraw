@@ -279,5 +279,21 @@ export default function ShapeNode({
         );
     }
 
+    if (shape.type === "pencil") {
+        return (
+            <Line
+                {...commonProps}
+                x={shape.x}
+                y={shape.y}
+                points={shape.points}
+                stroke={shape.color}
+                strokeWidth={shape.strokeWidth}
+                lineCap="round"
+                lineJoin="round"
+                hitStrokeWidth={16}
+            />
+        );
+    }
+
     return null;
 }

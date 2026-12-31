@@ -3,13 +3,14 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ArrowRight,
     Circle,
     Diamond,
     Eraser,
     Hand,
     Image as ImageIcon,
+    Minus,
     MoveRight,
+    Pencil,
     RectangleHorizontal,
     Type,
 } from "lucide-react";
@@ -329,7 +330,7 @@ export default function Page() {
                     active={tool === "Line"}
                     onClick={() => selectTool("Line")}
                 >
-                    <MoveRight size={19} strokeWidth={1.8} />
+                    <Minus size={19} strokeWidth={1.8} />
                 </ToolButton>
 
                 <ToolButton
@@ -337,7 +338,7 @@ export default function Page() {
                     active={tool === "Arrow"}
                     onClick={() => selectTool("Arrow")}
                 >
-                    <ArrowRight size={19} strokeWidth={1.8} />
+                    <MoveRight size={19} strokeWidth={1.8} />
                 </ToolButton>
 
                 <ToolButton
@@ -382,6 +383,14 @@ export default function Page() {
                     onClick={() => selectTool("Eraser")}
                 >
                     <Eraser size={19} strokeWidth={1.8} />
+                </ToolButton>
+
+                <ToolButton
+                    label="Pencil"
+                    active={tool === "Pencil"}
+                    onClick={() => selectTool("Pencil")}
+                >
+                    <Pencil size={19} strokeWidth={1.8} />
                 </ToolButton>
             </div>
 

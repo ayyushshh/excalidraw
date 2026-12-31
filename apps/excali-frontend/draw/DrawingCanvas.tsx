@@ -32,6 +32,7 @@ type Props = {
 type DrawingState = {
     id: string;
     start: Point;
+    pencilPoints: number[];
 };
 
 type DraftState = {
@@ -48,13 +49,33 @@ function normalizeBox(start: Point, end: Point) {
     };
 }
 
-function createDraft(
+function updateDraft(
     tool: Tool,
-    id: string,
-    start: Point,
+    drawing: DrawingState,
     end: Point,
     constrainCircle: boolean
 ): Shape | null {
+    const { id, start, pencilPoints } = drawing;
+
+    if (tool === "Pencil") {
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        // Mouse up can repeat the last move. Keep only distinct neighbors.
+        if (pencilPoints.at(-2) !== dx || pencilPoints.at(-1) !== dy) {
+            pencilPoints.push(dx, dy);
+        }
+
+        return {
+            id,
+            type: "pencil",
+            ...start,
+            // Only the ref is mutable. React gets a snapshot for each frame.
+            points: [...pencilPoints],
+            strokeWidth: 2,
+            color: "#c2255c",
+        };
+    }
+
     const box = normalizeBox(start, end);
 
     if (tool === "Rectangle") {
@@ -120,6 +141,10 @@ function createDraft(
 }
 
 function isDrawableShape(shape: Shape) {
+    if (shape.type === "pencil") {
+        return shape.points.length >= 4;
+    }
+
     if (shape.type === "line" || shape.type === "arrow") {
         return Math.hypot(
             shape.x2 - shape.x1,
@@ -185,7 +210,7 @@ export default function DrawingCanvas({
         drawingRef.current = null;
         erasingRef.current = false;
         lastErasePointRef.current = null;
-    }, [tool]);
+    }, [tool, toolSession]);
 
     useEffect(() => {
         const transformer = transformerRef.current;
@@ -226,6 +251,7 @@ export default function DrawingCanvas({
                 end.x - start.x,
                 end.y - start.y
             );
+            // Sample more closely than the 16px hit stroke, even on fast swipes.
             const steps = Math.max(1, Math.ceil(distance / 4));
             const hitIds = new Set<string>();
 
@@ -315,15 +341,14 @@ export default function DrawingCanvas({
                 return;
             }
 
-            const id = createShapeId();
-            drawingRef.current = { id, start: point };
-            const shape = createDraft(
-                tool,
-                id,
-                point,
-                point,
-                constrainCircle
-            );
+            const drawing: DrawingState = {
+                id: createShapeId(),
+                start: point,
+                pencilPoints: [],
+            };
+            drawingRef.current = drawing;
+            // The first pencil sample is always (0, 0) relative to the start.
+            const shape = updateDraft(tool, drawing, point, constrainCircle);
             if (shape) setDraft({ toolSession, shape });
             setSelectedId(null);
         },
@@ -342,13 +367,7 @@ export default function DrawingCanvas({
             const drawing = drawingRef.current;
             if (!drawing) return;
 
-            const shape = createDraft(
-                    tool,
-                    drawing.id,
-                    drawing.start,
-                    point,
-                    constrainCircle
-                );
+            const shape = updateDraft(tool, drawing, point, constrainCircle);
             if (shape) setDraft({ toolSession, shape });
         },
         [eraseSegment, tool, toolSession]
@@ -367,13 +386,7 @@ export default function DrawingCanvas({
             const drawing = drawingRef.current;
             if (!drawing) return;
 
-            const shape = createDraft(
-                tool,
-                drawing.id,
-                drawing.start,
-                point,
-                constrainCircle
-            );
+            const shape = updateDraft(tool, drawing, point, constrainCircle);
 
             if (shape && isDrawableShape(shape)) {
                 setShapes((current) => [...current, shape]);
@@ -493,6 +506,18 @@ export default function DrawingCanvas({
             setShapes((current) =>
                 current.map((item) => {
                     if (item.id !== shape.id) return item;
+
+                    if (item.type === "pencil") {
+                        // Bake Konva's scale into alternating X and Y offsets.
+                        return {
+                            ...item,
+                            x: node.x(),
+                            y: node.y(),
+                            points: item.points.map((value, index) =>
+                                value * (index % 2 === 0 ? scaleX : scaleY)
+                            ),
+                        };
+                    }
 
                     if (
                         item.type === "line" ||
@@ -617,11 +642,15 @@ export default function DrawingCanvas({
                                     selectedShape.type === "image" ||
                                     selectedShape.type === "text"
                                 }
-                                boundBoxFunc={(oldBox, newBox) =>
-                                    newBox.width < 4 || newBox.height < 4
+                                boundBoxFunc={(oldBox, newBox) => {
+                                    // A straight pencil stroke can be only 2px tall or wide.
+                                    const minimum = selectedShape.type === "pencil"
+                                        ? selectedShape.strokeWidth
+                                        : 4;
+                                    return newBox.width < minimum || newBox.height < minimum
                                         ? oldBox
-                                        : newBox
-                                }
+                                        : newBox;
+                                }}
                             />
                         )}
                     </Layer>

@@ -7,7 +7,8 @@ export type Tool =
     | "Text"
     | "Image"
     | "Pointer"
-    | "Eraser";
+    | "Eraser"
+    | "Pencil";
 
 type ShapeBase = {
     id: string;
@@ -67,6 +68,14 @@ export type Shape =
           width: number;
           height: number;
           src: string;
+      })
+    | (ShapeBase & {
+          type: "pencil";
+          x: number;
+          y: number;
+          // Alternating X and Y offsets from the stroke's origin.
+          points: number[];
+          strokeWidth: number;
       });
 
 export type Point = {
