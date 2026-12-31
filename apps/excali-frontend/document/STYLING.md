@@ -1,11 +1,10 @@
 # Shape styling and the canvas UI
 
-Start here for customization. The [viewport guide](../README.md) covers world coordinates, input and navigation. Paths below are relative to `apps/excali-frontend`.
+Start here for customization. The [viewport guide](VIEWPORT.md) covers world coordinates, input and navigation. Paths below are relative to `apps/excali-frontend`.
 
 ```text
 app/canvas/[roomId]/page.tsx
 draw/
-├── STYLING.md
 ├── DrawingCanvas.tsx
 ├── ShapeNode.tsx
 ├── types.ts
@@ -62,7 +61,7 @@ Choose Rectangle and click Thick. The width option sends 5 to `change("strokeWid
 
 With no selection, the hook stores the override under `rect`. The next draw starts with the theme defaults plus that override. Both preview and release use the same captured style, so a partially drawn object cannot change appearance halfway through a gesture.
 
-With a selection, the hook uses a functional update of the shapes array. It compares IDs, copies supported patch fields into the matching shape and returns every other reference unchanged. The panel reads from the selected shape on the next render. No second copy of the selected shape lives in the panel. Tool defaults remain unchanged.
+With a selection, the hook uses a functional update of the shapes array. It compares IDs, copies supported patch fields into each matching shape and returns every other reference unchanged. The panel reads from the selection on the next render. No second copy of the selected shape lives in the panel. Tool defaults remain unchanged.
 
 The same allowlist prevents irrelevant fields from entering new objects. Images use opacity only. Closed geometry adds fill. Rectangles and diamonds add edges. Pencil uses the original freehand geometry plus color, width, stroke style and opacity. Text has its own typography and shares the color picker and slider.
 
@@ -76,11 +75,11 @@ Architect uses the original Konva primitives and a custom diamond path. Artist a
 
 ## Text, theme and layout
 
-To try alignment, enter a short word and a longer second line with Shift+Enter. The HTML and Konva renderers use the same measured width with a minimum of eight font-size units. Enter commits, Escape discards the pending text and double-click reopens it. Property changes to existing shapes are immediate, so Escape does not revert formatting already applied. The active editor keeps at least 20% opacity so an otherwise invisible label can be edited. The saved node respects the full 0–100% range. Handwriting uses available system fonts and varies by device.
+To try alignment, enter a short word and a longer second line with Shift+Enter. The HTML and Konva renderers use the same measured width with a minimum of eight font-size units. Enter commits, Escape discards the pending text and double-click reopens it. Property changes to existing shapes are immediate, so Escape does not revert formatting already applied. The active editor keeps at least 20% opacity so an otherwise invisible label can be edited. The saved node respects the full 0–100% range. Handwriting uses locally hosted Caveat with system fallbacks.
 
 The theme preference uses the `canvas-theme` localStorage key. Without a saved preference the system color scheme supplies the default. A consistent server snapshot prevents a hydration mismatch. Changing themes updates CSS variables and untouched tool defaults. Stored shape colors and explicit overrides are preserved. A chosen white stroke may have low contrast on a light canvas. Use Pointer and change its color as needed.
 
-The properties panel is a sibling of the Stage. It scrolls internally and can collapse to a single button. The toolbar uses 34px desktop buttons, larger coarse-pointer targets and horizontal scrolling on narrow screens. Zoom controls stay below the panel. The drawing session and per-tool overrides remain in memory. Only the theme persists across reloads.
+The properties panel is a sibling of the Stage. It scrolls internally and can collapse to a single button. The toolbar uses 34px desktop buttons, larger coarse-pointer targets and horizontal scrolling on narrow screens. Zoom controls stay below the panel. The theme persists separately from each [saved room](ROOMS-AND-ARROWS.md). Tool overrides remain in memory.
 
 ## Check the implementation
 

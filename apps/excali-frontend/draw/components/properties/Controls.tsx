@@ -7,24 +7,29 @@ type Option<T> = readonly [value: T, label: string, icon: ReactNode];
 export function OptionGroup<T extends string | number>({
     label,
     value,
+    mixed,
     options,
     onChange,
 }: {
     label: string;
+    mixed: boolean;
     value: T;
     options: readonly Option<T>[];
     onChange: (value: T) => void;
 }) {
     return (
         <fieldset>
-            <legend>{label}</legend>
+            <legend>
+                {label}
+                {mixed && " (mixed)"}
+            </legend>
             <div className="choices">
                 {options.map(([item, name, icon]) => (
                     <button
                         key={item}
                         title={name}
                         aria-label={name}
-                        aria-pressed={item === value}
+                        aria-pressed={!mixed && item === value}
                         type="button"
                         onClick={() => onChange(item)}
                     >
@@ -43,11 +48,13 @@ const fills = ["#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99"];
 export function ColorPicker({
     label,
     value,
+    mixed,
     theme,
     fill = false,
     onChange,
 }: {
     label: string;
+    mixed: boolean;
     value: string;
     theme: Theme;
     fill?: boolean;
@@ -67,10 +74,13 @@ export function ColorPicker({
         "Orange",
     ];
     const current = value.toLowerCase();
-    const custom = !colors.includes(current);
+    const custom = !mixed && !colors.includes(current);
     return (
         <fieldset>
-            <legend>{label}</legend>
+            <legend>
+                {label}
+                {mixed && " (mixed)"}
+            </legend>
             <div className="swatches">
                 {colors.map((color, index) => (
                     <button
@@ -78,12 +88,12 @@ export function ColorPicker({
                         type="button"
                         title={names[index]}
                         aria-label={label + " " + names[index]}
-                        aria-pressed={color === current}
+                        aria-pressed={!mixed && color === current}
                         onClick={() => onChange(color)}
                         className={color === "transparent" ? "checker" : ""}
                         style={{ backgroundColor: color }}
                     >
-                        {current === color && (
+                        {!mixed && current === color && (
                             <Check size={13} strokeWidth={3} />
                         )}
                     </button>
@@ -109,22 +119,25 @@ export function ColorPicker({
 
 export function OpacitySlider({
     value,
+    mixed,
     onChange,
 }: {
+    mixed: boolean;
     value: number;
     onChange: (opacity: number) => void;
 }) {
     return (
         <label className="opacity-control">
             <span>
-                Opacity <output>{value}%</output>
+                Opacity <output>{mixed ? "Mixed" : value + "%"}</output>
             </span>
             <input
                 type="range"
                 min="0"
                 max="100"
                 aria-label="Opacity"
-                value={value}
+                value={mixed ? 50 : value}
+                aria-valuetext={mixed ? "Mixed" : value + "%"}
                 onChange={(event) => onChange(event.target.valueAsNumber)}
             />
         </label>

@@ -1,5 +1,5 @@
 "use client";
-import { outline } from "./utils/outline";
+import { arrowPoints, outline } from "./utils/outline";
 import {
     cornerRadius,
     opacityOf,
@@ -26,9 +26,8 @@ type Props = {
     shape: DrawingShape;
     tool: Tool;
     registerNode: (id: string, node: Konva.Node | null) => void;
-    onSelect: (id: string) => void;
-    onDragEnd: (shape: DrawingShape, node: Konva.Node) => void;
-    onTransformEnd: (shape: DrawingShape, node: Konva.Node) => void;
+    onSelect: (id: string, shift?: boolean) => void;
+    onDragEnd: (node: Konva.Node) => void;
     onTextEdit: (shape: Extract<DrawingShape, { type: "text" }>) => void;
     onImageError: (id: string) => void;
 };
@@ -40,7 +39,7 @@ function ShapeNode({
     registerNode,
     onSelect,
     onDragEnd,
-    onTransformEnd,
+
     onTextEdit,
     onImageError,
 }: Props) {
@@ -77,7 +76,7 @@ function ShapeNode({
     const handleSelect = (event: Konva.KonvaEventObject<MouseEvent>) => {
         if (tool === "Pointer") {
             event.cancelBubble = true;
-            onSelect(shape.id);
+            onSelect(shape.id, event.evt.shiftKey);
         }
     };
     const handleTap = (event: Konva.KonvaEventObject<TouchEvent>) => {
@@ -87,9 +86,7 @@ function ShapeNode({
         }
     };
     const handleDragEnd = (event: Konva.KonvaEventObject<DragEvent>) =>
-        onDragEnd(shape, event.target);
-    const handleTransformEnd = (event: Konva.KonvaEventObject<Event>) =>
-        onTransformEnd(shape, event.target);
+        onDragEnd(event.target);
     const handleTextDoubleClick = (
         event: Konva.KonvaEventObject<MouseEvent>
     ) => {
@@ -117,7 +114,6 @@ function ShapeNode({
         onClick: handleSelect,
         onTap: handleTap,
         onDragEnd: handleDragEnd,
-        onTransformEnd: handleTransformEnd,
     };
 
     if (shape.type === "rect") {
@@ -170,7 +166,7 @@ function ShapeNode({
                 {...commonProps}
                 x={shape.x1}
                 y={shape.y1}
-                points={[0, 0, shape.x2 - shape.x1, shape.y2 - shape.y1]}
+                points={arrowPoints(shape)}
                 {...stroke}
                 fill={shape.color}
 

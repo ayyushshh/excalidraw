@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import type { ShapeControls } from "../../hooks/useShapeStyle";
 import {
-    capabilities,
     fonts,
     fontSizes,
     widths,
@@ -64,11 +63,12 @@ function curve(d: string) {
     );
 }
 
-function TextProperties({ style, change }: ShapeControls) {
+function TextProperties({ style, change, mixed }: ShapeControls) {
     return (
         <>
             <OptionGroup
                 label="Font family"
+                mixed={mixed.has("fontFamily")}
                 value={style.fontFamily}
                 onChange={(value) => change("fontFamily", value)}
                 options={(["handwritten", "sans", "mono"] as const).map(
@@ -86,6 +86,7 @@ function TextProperties({ style, change }: ShapeControls) {
             />
             <OptionGroup
                 label="Font size"
+                mixed={mixed.has("fontSize")}
                 value={style.fontSize}
                 onChange={(value) => change("fontSize", value)}
                 options={fontSizes.map((size, i) => [
@@ -96,6 +97,7 @@ function TextProperties({ style, change }: ShapeControls) {
             />
             <OptionGroup
                 label="Font weight"
+                mixed={mixed.has("fontWeight")}
                 value={style.fontWeight}
                 onChange={(value) => change("fontWeight", value)}
                 options={[
@@ -105,6 +107,7 @@ function TextProperties({ style, change }: ShapeControls) {
             />
             <OptionGroup
                 label="Alignment"
+                mixed={mixed.has("align")}
                 value={style.align}
                 onChange={(value) => change("align", value)}
                 options={[
@@ -156,10 +159,10 @@ export default function PropertiesPanel({
     controls: ShapeControls;
     theme: Theme;
 }) {
-    const { kind, style, change, index } = controls;
+    const { kind, style, change, index, keys, mixed, selectedCount } = controls;
     const [collapsed, setCollapsed] = useState(false);
     if (!kind) return null;
-    const keys = capabilities[kind];
+
     if (collapsed)
         return (
             <button
@@ -185,8 +188,12 @@ export default function PropertiesPanel({
             }}
         >
             <header>
-                <strong>{names[kind]}</strong>
-                <span>{index < 0 ? "Defaults" : "Selected"}</span>
+                <strong>
+                    {selectedCount > 1
+                        ? selectedCount + " shapes"
+                        : names[kind]}
+                </strong>
+                <span>{!selectedCount ? "Defaults" : "Selected"}</span>
                 <button
                     type="button"
                     aria-label="Hide properties"
@@ -198,8 +205,11 @@ export default function PropertiesPanel({
             </header>
             {keys.includes("color") && (
                 <ColorPicker
-                    label={kind === "text" ? "Text color" : "Stroke"}
+                    label={
+                        keys.includes("fontFamily") ? "Text color" : "Stroke"
+                    }
                     theme={theme}
+                    mixed={mixed.has("color")}
                     value={style.color}
                     onChange={(value) => change("color", value)}
                 />
@@ -209,6 +219,7 @@ export default function PropertiesPanel({
                     label="Background"
                     theme={theme}
                     fill
+                    mixed={mixed.has("fill")}
                     value={style.fill}
                     onChange={(value) => change("fill", value)}
                 />
@@ -216,6 +227,7 @@ export default function PropertiesPanel({
             {keys.includes("strokeWidth") && (
                 <OptionGroup
                     label="Stroke width"
+                    mixed={mixed.has("strokeWidth")}
                     value={style.strokeWidth}
                     onChange={(value) => change("strokeWidth", value)}
                     options={widths.map((width, i) => [
@@ -228,6 +240,7 @@ export default function PropertiesPanel({
             {keys.includes("strokeStyle") && (
                 <OptionGroup
                     label="Stroke style"
+                    mixed={mixed.has("strokeStyle")}
                     value={style.strokeStyle}
                     onChange={(value) => change("strokeStyle", value)}
                     options={[
@@ -240,6 +253,7 @@ export default function PropertiesPanel({
             {keys.includes("roughness") && (
                 <OptionGroup
                     label="Sloppiness"
+                    mixed={mixed.has("roughness")}
                     value={style.roughness}
                     onChange={(value) => change("roughness", value)}
                     options={[
@@ -256,6 +270,7 @@ export default function PropertiesPanel({
             {keys.includes("edge") && (
                 <OptionGroup
                     label="Edges"
+                    mixed={mixed.has("edge")}
                     value={style.edge}
                     onChange={(value) => change("edge", value)}
                     options={[
@@ -268,8 +283,9 @@ export default function PropertiesPanel({
                     ]}
                 />
             )}
-            {kind === "text" && <TextProperties {...controls} />}
+            {keys.includes("fontFamily") && <TextProperties {...controls} />}
             <OpacitySlider
+                mixed={mixed.has("opacity")}
                 value={style.opacity}
                 onChange={(value) => change("opacity", value)}
             />

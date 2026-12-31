@@ -6,7 +6,6 @@ import {
     type Point,
     type Tool,
     type Style,
-    type SetShapes,
 } from "../types";
 import { createDraft, isDrawableShape } from "../utils/geometry";
 
@@ -59,7 +58,7 @@ function updateDraft(
 export function useDrawing(
     tool: Tool,
     toolSession: number,
-    setShapes: SetShapes,
+    onComplete: (shape: Shape) => void,
     style: Style
 ) {
     const drawingRef = useRef<DrawingState | null>(null);
@@ -99,7 +98,7 @@ export function useDrawing(
         const shape = updateDraft(tool, drawing, point, constrainCircle);
 
         if (shape && isDrawableShape(shape)) {
-            setShapes((current) => [...current, shape]);
+            onComplete(shape);
         }
         cancel();
     }

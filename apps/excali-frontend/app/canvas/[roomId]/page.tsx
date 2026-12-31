@@ -3,6 +3,12 @@
 import "@/draw/canvas.css";
 import PropertiesPanel from "@/draw/components/properties/PropertiesPanel";
 import ThemeToggle, { useTheme } from "@/draw/components/ThemeToggle";
+import EditControls from "@/draw/components/EditControls";
+import { useParams } from "next/navigation";
+import { useRoomDrawing } from "@/draw/hooks/useRoomDrawing";
+import { useCanvasActions } from "@/draw/hooks/useCanvasActions";
+import { useSelection } from "@/draw/hooks/useSelection";
+import { useKeyboardShortcuts } from "@/draw/hooks/useKeyboardShortcuts";
 import { useShapeStyle } from "@/draw/hooks/useShapeStyle";
 import { applyStyle } from "@/draw/utils/shapeStyles";
 import dynamic from "next/dynamic";
@@ -28,6 +34,11 @@ const DrawingCanvas = dynamic(() => import("@/draw/DrawingCanvas"), {
 type TextShape = Extract<Shape, { type: "text" }>;
 
 export default function Page() {
+    const { roomId } = useParams<{ roomId: string }>();
+    return <RoomEditor key={roomId} roomId={roomId} />;
+}
+
+function RoomEditor({ roomId }: { roomId: string }) {
     const [tool, setTool] = useState<Tool>("Pointer");
     const [toolSession, setToolSession] = useState(0);
     const { size, containerRef } = useCanvasSize();
@@ -41,12 +52,35 @@ export default function Page() {
     useLayoutEffect(() => {
         imageCenter.current = screenToWorld(screenCenter(size), viewport);
     }, [size, viewport]);
-    const [shapes, setShapes] = useState<Shape[]>([]);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const { history, storageError } = useRoomDrawing(roomId);
+    const { shapes, setShapes } = history;
+    const selection = useSelection();
+    const { setIds } = selection;
     const { theme, toggle } = useTheme();
-    const controls = useShapeStyle(tool, theme, shapes, selectedId, setShapes);
+    const controls = useShapeStyle(
+        tool,
+        theme,
+        shapes,
+        selection.ids,
+        setShapes
+    );
     const { style } = controls;
+    // Load both weights before the editor or a Konva text node measures Caveat.
+    const [fontReady, setFontReady] = useState(false);
+    useEffect(() => {
+        let active = true;
+        Promise.allSettled([
+            document.fonts.load('400 18px "Caveat"'),
+            document.fonts.load('700 18px "Caveat"'),
+        ]).then(() => {
+            if (active) setFontReady(true); // Fall back to the system cursive stack on failure.
+        });
+        return () => {
+            active = false;
+        };
+    }, []);
     const [textInput, setTextInput] = useState<TextInput | null>(null);
+
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
     const textInputRef = useRef<TextInput | null>(null);
@@ -79,6 +113,14 @@ export default function Page() {
         setTextInput(next);
     };
 
+    // Only a successful creation consumes a drawing tool.
+    function completeShape(shape: Shape) {
+        setShapes((current) => [...current, shape]);
+        setIds(shape.type === "image" ? [shape.id] : []);
+        setToolSession((current) => current + 1);
+        setTool("Pointer");
+    }
+
     function finishTextEditing(input: TextInput | null) {
         if (!input || textInputRef.current !== input) return;
 
@@ -86,64 +128,64 @@ export default function Page() {
         setTextInput(null);
         const value = input.value.trim();
 
-        if (value) {
-            setShapes((current) => {
-                if (input.id) {
-                    return current.map((shape) =>
-                        shape.id === input.id && shape.type === "text"
-                            ? { ...shape, text: value }
-                            : shape
-                    );
-                }
-
-                return [
-                    ...current,
-                    applyStyle(
-                        {
-                            id: createShapeId(),
-                            type: "text",
-                            x: input.x,
-                            y: input.y,
-                            text: value,
-                            color: style.color,
-                            fontSize: style.fontSize,
-                            fontWeight: style.fontWeight,
-                        },
-                        style
-                    ),
-                ];
-            });
+        if (!value) return;
+        if (input.id) {
+            setShapes((current) =>
+                current.map((shape) =>
+                    shape.id === input.id && shape.type === "text"
+                        ? { ...shape, text: value }
+                        : shape
+                )
+            );
+            return;
         }
-
-        setTool("Pointer");
+        completeShape(
+            applyStyle(
+                {
+                    id: createShapeId(),
+                    type: "text",
+                    x: input.x,
+                    y: input.y,
+                    text: value,
+                    color: style.color,
+                    fontSize: style.fontSize,
+                    fontWeight: style.fontWeight,
+                },
+                style
+            )
+        );
     }
 
-    const handleTextStart = useCallback((point: Point, shape?: TextShape) => {
-        setSelectedId(shape?.id ?? null);
-        setTextEditor({
-            id: shape?.id,
-            x: point.x,
-            y: point.y,
-            value: shape?.text ?? "",
-        });
-    }, []);
+    const handleTextStart = useCallback(
+        (point: Point, shape?: TextShape) => {
+            setIds(shape ? [shape.id] : []);
+            setTextEditor({
+                id: shape?.id,
+                x: point.x,
+                y: point.y,
+                value: shape?.text ?? "",
+            });
+        },
+        [setIds]
+    );
 
     const selectTool = (nextTool: Tool) => {
         if (textInputRef.current) {
             finishTextEditing(textInputRef.current);
         }
         setToolSession((current) => current + 1);
-        setSelectedId(null);
+        selection.clear();
         setTool(nextTool);
     };
 
+    const actions = useCanvasActions(history, selection, viewport.scale, () => {
+        interruptRef.current?.();
+        selectTool("Pointer");
+    });
+    useKeyboardShortcuts(selection, setShapes, textInput !== null, actions);
+
     const handleImageTool = () => {
-        if (textInputRef.current) {
-            finishTextEditing(textInputRef.current);
-        }
-        setToolSession((current) => current + 1);
-        setSelectedId(null);
-        setTool("Image");
+        selectTool("Image");
         imageInputRef.current?.click();
     };
 
@@ -156,7 +198,6 @@ export default function Page() {
 
         if (!file.type.startsWith("image/")) {
             setErrorMessage("Choose a valid image file.");
-            setTool("Pointer");
             return;
         }
 
@@ -167,7 +208,6 @@ export default function Page() {
             reader.onload = null;
             reader.onerror = null;
             setErrorMessage("The image file could not be read.");
-            setTool("Pointer");
         };
         reader.onload = () => {
             fileReaderRef.current = null;
@@ -175,7 +215,6 @@ export default function Page() {
             reader.onerror = null;
             if (typeof reader.result !== "string") {
                 setErrorMessage("The image file could not be read.");
-                setTool("Pointer");
                 return;
             }
 
@@ -187,7 +226,6 @@ export default function Page() {
                 image.onload = null;
                 image.onerror = null;
                 setErrorMessage("The selected image could not be loaded.");
-                setTool("Pointer");
             };
             image.onload = () => {
                 pendingImageRef.current = null;
@@ -209,9 +247,7 @@ export default function Page() {
                     opacity: 100,
                 };
 
-                setShapes((current) => [...current, shape]);
-                setSelectedId(shape.id);
-                setTool("Pointer");
+                completeShape(shape);
                 image.onload = null;
                 image.onerror = null;
             };
@@ -231,7 +267,11 @@ export default function Page() {
         finishTextEditing(textInputRef.current);
     }
     return (
-        <div className="drawing-app" data-theme={theme}>
+        <div
+            className="drawing-app"
+            onPointerDownCapture={history.beginGesture}
+            data-theme={theme}
+        >
             <div
                 ref={containerRef}
                 onMouseDownCapture={finishOnCanvas}
@@ -239,22 +279,25 @@ export default function Page() {
                 className="absolute inset-0 touch-none"
                 style={{ cursor }}
             >
-                <DrawingCanvas
-                    drawingStyle={style}
-                    size={size}
-                    viewport={viewport}
-                    interruptRef={interruptRef}
-                    editingId={textInput?.id}
-                    tool={tool}
-                    toolSession={toolSession}
-                    shapes={shapes}
-                    setShapes={setShapes}
-                    selectedId={selectedId}
-                    setSelectedId={setSelectedId}
-                    onTextStart={handleTextStart}
-                    onImageError={handleImageError}
-                />
+                {fontReady && (
+                    <DrawingCanvas
+                        drawingStyle={style}
+                        size={size}
+                        viewport={viewport}
+                        interruptRef={interruptRef}
+                        editingId={textInput?.id}
+                        tool={tool}
+                        toolSession={toolSession}
+                        shapes={shapes}
+                        setShapes={setShapes}
+                        selection={selection}
+                        onComplete={completeShape}
+                        onTextStart={handleTextStart}
+                        onImageError={handleImageError}
+                    />
+                )}
             </div>
+            {!textInput && <EditControls actions={actions} />}
             <ThemeToggle theme={theme} toggle={toggle} />
             <PropertiesPanel controls={controls} theme={theme} />
             <ZoomControls scale={viewport.scale} zoom={zoom} reset={reset} />
@@ -272,7 +315,7 @@ export default function Page() {
                 selectTool={selectTool}
                 handleImageTool={handleImageTool}
             />
-            {errorMessage && (
+            {(errorMessage || (fontReady && storageError)) && (
                 <div
                     role="alert"
                     className="
@@ -282,11 +325,11 @@ export default function Page() {
                         px-3 py-2 text-sm text-red-100
                     "
                 >
-                    {errorMessage}
+                    {errorMessage ?? storageError}
                 </div>
             )}
 
-            {textInput && (
+            {textInput && fontReady && (
                 <TextEditor
                     style={style}
                     viewport={viewport}
@@ -295,7 +338,6 @@ export default function Page() {
                     finishTextEditing={finishTextEditing}
                     onCancel={() => {
                         setTextEditor(null);
-                        setTool("Pointer");
                     }}
                 />
             )}

@@ -49,7 +49,7 @@ export type Shape =
     | (Closed & { type: "diamond"; edge?: Style["edge"] })
     | (Closed & { type: "circle" })
     | (Segment & { type: "line" })
-    | (Segment & { type: "arrow" })
+    | (Segment & { type: "arrow"; bend?: Point })
     | (Stroke &
           Point & { type: "pencil"; points: number[]; strokeWidth: number })
     | (Base &
@@ -76,4 +76,5 @@ export function createShapeId() {
 }
 
 export type SetShapes = React.Dispatch<React.SetStateAction<Shape[]>>;
-export type SetSelection = React.Dispatch<React.SetStateAction<string | null>>;
+export type SetSelection = React.Dispatch<React.SetStateAction<string[]>>;
+export type SegmentShape = Extract<Shape, { type: "line" | "arrow" }>;

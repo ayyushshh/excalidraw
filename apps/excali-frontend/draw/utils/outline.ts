@@ -58,6 +58,8 @@ export function outline(
     radius: number,
     roughness: Style["roughness"]
 ): Scene | undefined {
+    // A curved arrow already has its full path in the Konva points array.
+    if (shape.type === "arrow" && shape.bend) return;
     // Architect uses Konva's native shapes, except for our custom diamond.
     const amount = { architect: 0, artist: 2.8, cartoonist: 6 }[roughness];
     if (!amount && shape.type !== "diamond") return;
@@ -149,4 +151,40 @@ export function outline(
         ctx.closePath();
         ctx.fillStrokeShape(node);
     };
+}
+
+// Sample a quadratic through the dragged midpoint. Konva uses the same points
+// for the visible stroke, arrowhead direction, hit testing and selection bounds.
+export function arrowPoints(
+    shape: Extract<Shape, { type: "arrow" }>
+): number[] {
+    const dx = shape.x2 - shape.x1;
+    const dy = shape.y2 - shape.y1;
+    if (!shape.bend) return [0, 0, dx, dy];
+
+    const { x, y } = shape.bend;
+    const distance = Math.hypot(x, y);
+    // An even count includes t = 0.5 exactly. More curvature needs more samples.
+    const steps = Math.min(
+        256,
+        Math.max(32, 2 * Math.ceil(Math.sqrt(distance * 5)))
+    );
+    const roughness = { architect: 0, artist: 2.8, cartoonist: 6 }[
+        shape.roughness ?? "architect"
+    ];
+    const noise = noiseFor(shape.id);
+    const phase = noise() * Math.PI;
+    const points: number[] = [];
+    for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        // The weight is zero at both ends and one at the handle.
+        const weight = 4 * t * (1 - t);
+        const wobble =
+            roughness *
+            Math.sin(phase + 10 * Math.PI * t) *
+            weight *
+            (1 - weight);
+        points.push(dx * t + weight * x + wobble, dy * t + weight * y - wobble);
+    }
+    return points;
 }

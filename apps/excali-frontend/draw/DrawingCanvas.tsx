@@ -1,18 +1,16 @@
 "use client";
 
-import { useRef, useLayoutEffect, useCallback } from "react";
+import { useState, useRef, useLayoutEffect, useCallback } from "react";
 import Konva from "konva";
 import { Layer, Stage, Transformer } from "react-konva";
 import ShapeNode from "./ShapeNode";
-import type {
-    Point,
-    Shape,
-    Tool,
-    Style,
-    SetShapes,
-    SetSelection,
-} from "./types";
+import type { Point, Shape, Tool, Style, SetShapes } from "./types";
 
+import {
+    SelectionMarquee,
+    EndpointHandles,
+} from "./components/SelectionOverlay";
+import type { Selection } from "./hooks/useSelection";
 import { useDrawing } from "./hooks/useDrawing";
 import { screenToWorld, type Viewport } from "./utils/coordinates";
 import { useEraser } from "./hooks/useEraser";
@@ -30,8 +28,8 @@ type Props = {
     toolSession: number;
     shapes: Shape[];
     setShapes: SetShapes;
-    selectedId: string | null;
-    setSelectedId: SetSelection;
+    selection: Selection;
+    onComplete: (shape: Shape) => void;
     onTextStart: (point: Point, shape?: TextShape) => void;
     onImageError: (id: string) => void;
 };
@@ -46,11 +44,13 @@ export default function DrawingCanvas({
     toolSession,
     shapes,
     setShapes,
-    selectedId,
-    setSelectedId,
+    selection,
+    onComplete,
     onTextStart,
     onImageError,
 }: Props) {
+    const { ids, cancelMarquee } = selection;
+    const [draggingSegment, setDraggingSegment] = useState(false);
     const stageRef = useRef<Konva.Stage>(null);
 
     const {
@@ -59,14 +59,14 @@ export default function DrawingCanvas({
         registerNode,
         handleDragEnd,
         handleTransformEnd,
-    } = useShapeTransform(shapes, setShapes, selectedId);
-    const drawing = useDrawing(tool, toolSession, setShapes, drawingStyle);
+    } = useShapeTransform(shapes, setShapes, ids, editingId);
+    const drawing = useDrawing(tool, toolSession, onComplete, drawingStyle);
     const eraser = useEraser(
         stageRef,
         nodeRefs,
         shapes,
         setShapes,
-        setSelectedId,
+        selection.setIds,
         viewport
     );
 
@@ -77,11 +77,16 @@ export default function DrawingCanvas({
     useLayoutEffect(() => {
         interruptRef.current = () => {
             pendingText.current = false;
+            cancelMarquee();
             cancelDrawing();
             cancelErase();
             const transformer = transformerRef.current;
             if (transformer?.isTransforming()) transformer.stopTransform();
             pressedNode.current?.stopDrag();
+            transformer?.nodes().forEach((node) => {
+                if (node.isDragging()) node.stopDrag();
+            });
+            if (transformer?.isDragging()) transformer.stopDrag();
             pressedNode.current = null;
         };
         return () => {
@@ -93,6 +98,7 @@ export default function DrawingCanvas({
     }, [
         tool,
         toolSession,
+        cancelMarquee,
         cancelDrawing,
         cancelErase,
         interruptRef,
@@ -114,7 +120,13 @@ export default function DrawingCanvas({
         if (!point) return;
         if (tool === "Pointer") {
             pressedNode.current = target;
-            if (target === stageRef.current) setSelectedId(null);
+            if (target === stageRef.current) selection.start(point);
+            else if (
+                !shift &&
+                nodeRefs.current.has(target.id()) &&
+                !ids.includes(target.id())
+            )
+                selection.select(target.id());
             return;
         }
         if (tool === "Eraser") return eraser.start(point, touch);
@@ -123,14 +135,15 @@ export default function DrawingCanvas({
             return;
         }
         if (tool === "Image" || tool === "Hand") return;
-        setSelectedId(null);
+        selection.clear();
         drawing.startAt(point, shift);
     }
 
     function updateInteraction(shift = false) {
         const point = getPointer();
         if (!point) return;
-        if (tool === "Eraser") eraser.move(point);
+        if (tool === "Pointer") selection.update(point, viewport.scale);
+        else if (tool === "Eraser") eraser.move(point);
         else drawing.updateAt(point, shift);
     }
 
@@ -138,7 +151,9 @@ export default function DrawingCanvas({
         pressedNode.current = null;
         const point = getPointer();
         if (!point) return;
-        if (tool === "Text" && pendingText.current) {
+        if (tool === "Pointer")
+            selection.finish(point, viewport.scale, nodeRefs.current);
+        else if (tool === "Text" && pendingText.current) {
             pendingText.current = false;
             onTextStart(point);
         } else if (tool === "Eraser") eraser.finish(point);
@@ -150,11 +165,15 @@ export default function DrawingCanvas({
         [onTextStart]
     );
     const renderedShapes = drawing.draft ? [...shapes, drawing.draft] : shapes;
-    const selectedShape = shapes.find((shape) => shape.id === selectedId);
-    const canTransform =
-        tool === "Pointer" &&
-        selectedShape !== undefined &&
-        selectedId !== editingId;
+    const selected = shapes.filter((shape) => ids.includes(shape.id));
+    const single = selected.length === 1 ? selected[0] : undefined;
+    const segment =
+        single?.type === "line" || single?.type === "arrow" ? single : null;
+    const showSelection =
+        tool === "Pointer" && !editingId && !selection.marquee;
+    const keepRatio = selected.some(
+        (shape) => shape.type === "image" || shape.type === "text"
+    );
 
     if (!size.width || !size.height) return null;
     return (
@@ -166,6 +185,11 @@ export default function DrawingCanvas({
             y={viewport.y}
             scaleX={viewport.scale}
             scaleY={viewport.scale}
+            onDragStart={(event) => {
+                if (segment && event.target.id() === segment.id)
+                    setDraggingSegment(true);
+            }}
+            onDragEnd={() => setDraggingSegment(false)}
             onMouseDown={(event) =>
                 startInteraction(event.target, event.evt.shiftKey)
             }
@@ -186,9 +210,9 @@ export default function DrawingCanvas({
                             shape={shape}
                             tool={tool}
                             registerNode={registerNode}
-                            onSelect={setSelectedId}
+                            onSelect={selection.select}
                             onDragEnd={handleDragEnd}
-                            onTransformEnd={handleTransformEnd}
+
                             onTextEdit={editText}
                             hitWidth={
                                 shape.type === "pencil" ||
@@ -204,20 +228,41 @@ export default function DrawingCanvas({
                         />
                     )
                 )}
-                {canTransform && (
+                {selection.marquee && (
+                    <SelectionMarquee
+                        box={selection.marquee}
+                        scale={viewport.scale}
+                    />
+                )}
+                {showSelection && segment && !draggingSegment && (
+                    <EndpointHandles
+                        shape={segment}
+                        scale={viewport.scale}
+                        setShapes={setShapes}
+                    />
+                )}
+                {showSelection && !segment && selected.length > 0 && (
                     <Transformer
                         ref={transformerRef}
                         rotateEnabled={false}
                         flipEnabled={false}
-                        keepRatio={
-                            selectedShape.type === "image" ||
-                            selectedShape.type === "text"
+                        onTransformEnd={handleTransformEnd}
+                        keepRatio={keepRatio}
+                        enabledAnchors={
+                            keepRatio
+                                ? [
+                                      "top-left",
+                                      "top-right",
+                                      "bottom-left",
+                                      "bottom-right",
+                                  ]
+                                : undefined
                         }
                         boundBoxFunc={(oldBox, newBox) => {
                             // A straight pencil stroke can be only 2px tall or wide.
                             const minimumWorldSize =
-                                selectedShape.type === "pencil"
-                                    ? selectedShape.strokeWidth
+                                single?.type === "pencil"
+                                    ? single.strokeWidth
                                     : 4;
                             // Transformer boxes are in absolute screen pixels.
                             const minimum = minimumWorldSize * viewport.scale;

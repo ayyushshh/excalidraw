@@ -1,6 +1,6 @@
-import type { Shape, Tool, Point, Style } from "../types";
+import type { Shape, Tool, Point, Style, SegmentShape } from "../types";
 
-function normalizeBox(start: Point, end: Point) {
+export function normalizeBox(start: Point, end: Point) {
     return {
         x: Math.min(start.x, end.x),
         y: Math.min(start.y, end.y),
@@ -99,4 +99,106 @@ export function isDrawableShape(shape: Shape) {
     }
 
     return true;
+}
+
+export type Bounds = ReturnType<typeof normalizeBox>;
+
+// Partial overlap is not enough for desktop-style box selection.
+export function containsBox(outer: Bounds, inner: Bounds) {
+    return (
+        inner.x >= outer.x &&
+        inner.y >= outer.y &&
+        inner.x + inner.width <= outer.x + outer.width &&
+        inner.y + inner.height <= outer.y + outer.height
+    );
+}
+
+export function moveEndpoint(
+    shape: SegmentShape,
+    end: "start" | "end",
+    point: Point
+) {
+    const next =
+        end === "start"
+            ? { ...shape, x1: point.x, y1: point.y }
+            : { ...shape, x2: point.x, y2: point.y };
+    return isDrawableShape(next) ? next : shape;
+}
+
+export type NodeTransform = Point & { scaleX: number; scaleY: number };
+
+export function transformShape(
+    shape: Shape,
+    { x, y, scaleX, scaleY }: NodeTransform
+): Shape {
+    if (shape.type === "line" || shape.type === "arrow") {
+        return {
+            ...shape,
+            ...(shape.type === "arrow" && shape.bend
+                ? {
+                      bend: {
+                          x: shape.bend.x * scaleX,
+                          y: shape.bend.y * scaleY,
+                      },
+                  }
+                : {}),
+            x1: x,
+            y1: y,
+            x2: x + (shape.x2 - shape.x1) * scaleX,
+            y2: y + (shape.y2 - shape.y1) * scaleY,
+        };
+    }
+    if (scaleX === 1 && scaleY === 1) return { ...shape, x, y };
+    if (shape.type === "pencil") {
+        return {
+            ...shape,
+            x,
+            y,
+            points: shape.points.map(
+                (value, i) => value * (i % 2 === 0 ? scaleX : scaleY)
+            ),
+        };
+    }
+    if (shape.type === "text") {
+        return {
+            ...shape,
+            x,
+            y,
+            fontSize: Math.max(8, shape.fontSize * scaleY),
+        };
+    }
+    return {
+        ...shape,
+        x,
+        y,
+        width: Math.max(4, shape.width * scaleX),
+        height: Math.max(4, shape.height * scaleY),
+    };
+}
+
+type ArrowShape = Extract<Shape, { type: "arrow" }>;
+
+// Store the displacement from the chord midpoint, so dragging and copying need no extra translation.
+export function arrowMiddle(shape: ArrowShape): Point {
+    return {
+        x: (shape.x1 + shape.x2) / 2 + (shape.bend?.x ?? 0),
+        y: (shape.y1 + shape.y2) / 2 + (shape.bend?.y ?? 0),
+    };
+}
+
+export function bendArrow(
+    shape: ArrowShape,
+    point: Point,
+    scale: number
+): ArrowShape {
+    const x = point.x - (shape.x1 + shape.x2) / 2;
+    const y = point.y - (shape.y1 + shape.y2) / 2;
+    if (Math.hypot(x, y) * scale <= 4) {
+        if (!shape.bend) return shape;
+        const straight = { ...shape };
+        delete straight.bend;
+        return straight;
+    }
+    if (shape.bend?.x === x && shape.bend.y === y) return shape;
+    return { ...shape, bend: { x, y } };
 }

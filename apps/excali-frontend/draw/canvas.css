@@ -1,3 +1,10 @@
+@font-face {
+    font-family: "Caveat";
+    src: url("/fonts/caveat/Caveat.ttf") format("truetype");
+    font-weight: 400 700;
+    font-display: swap;
+}
+
 .drawing-app {
     --paper: #fafafa;
     --surface: #ffffff;
@@ -111,6 +118,10 @@
     width: 42px;
     height: 42px;
 }
+.drawing-app .edit-controls {
+    right: 16px;
+}
+.drawing-app .edit-controls,
 .drawing-app .zoom-controls {
     display: flex;
     align-items: center;
@@ -118,6 +129,7 @@
     padding: 4px;
     gap: 2px;
 }
+.edit-controls button,
 .zoom-controls button {
     width: 31px;
     height: 31px;
@@ -262,6 +274,7 @@
 }
 @media (pointer: coarse) {
     .tools button,
+    .edit-controls button,
     .zoom-controls button {
         width: 39px;
         height: 39px;
@@ -306,5 +319,12 @@
     .drawing-app .properties {
         gap: 10px;
         max-height: calc(100dvh - 142px);
+    }
+}
+
+@media (max-width: 540px) {
+    .drawing-app .edit-controls {
+        bottom: 72px;
+        right: 8px;
     }
 }

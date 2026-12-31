@@ -12,7 +12,7 @@ export function useEraser(
     nodeRefs: RefObject<Map<string, Konva.Node>>,
     shapes: Shape[],
     setShapes: SetShapes,
-    setSelectedId: SetSelection,
+    setSelectedIds: SetSelection,
     viewport: Viewport
 ) {
     const lastErasePointRef = useRef<Point | null>(null);
@@ -90,12 +90,12 @@ export function useEraser(
                 setShapes((current) =>
                     current.filter((shape) => !hitIds.has(shape.id))
                 );
-                setSelectedId((current) =>
-                    current && hitIds.has(current) ? null : current
+                setSelectedIds((current) =>
+                    current.filter((id) => !hitIds.has(id))
                 );
             }
         },
-        [viewport, stageRef, nodeRefs, setSelectedId, setShapes, shapes]
+        [viewport, stageRef, nodeRefs, setSelectedIds, setShapes, shapes]
     );
 
     // Wait for a move or release on touch: a second finger may start a pinch.

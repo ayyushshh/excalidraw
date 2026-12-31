@@ -5,7 +5,7 @@ import {
     capabilities,
     defaultStyle,
     reorder,
-    styleOf,
+    selectionStyles,
     toolKinds,
     type Kind,
     type LayerMove,
@@ -16,27 +16,35 @@ export function useShapeStyle(
     tool: Tool,
     theme: Theme,
     shapes: Shape[],
-    selectedId: string | null,
+    ids: string[],
     setShapes: SetShapes
 ) {
     // Store only deliberate overrides so untouched tools follow the active theme.
     const [defaults, setDefaults] = useState<
         Partial<Record<Kind, Partial<Style>>>
     >({});
-    const index = shapes.findIndex((shape) => shape.id === selectedId);
-    const selected = shapes[index];
-    const kind = selected?.type ?? toolKinds[tool];
-    const style = selected
-        ? styleOf(selected)
-        : { ...defaultStyle(theme), ...(kind ? defaults[kind] : {}) };
+    const idSet = new Set(ids);
+    const selected = shapes.filter((shape) => idSet.has(shape.id));
+    const index = selected.length === 1 ? shapes.indexOf(selected[0]) : -1;
+    const kind = selected[0]?.type ?? toolKinds[tool];
+    const summary = selectionStyles(selected);
+    const style = summary.first ?? {
+        ...defaultStyle(theme),
+        ...(kind ? defaults[kind] : {}),
+    };
+    const keys = selected.length
+        ? summary.keys
+        : kind
+          ? capabilities[kind]
+          : [];
 
     function change<K extends keyof Style>(key: K, value: Style[K]) {
-        if (!kind || !capabilities[kind].includes(key)) return;
+        if (!kind || !keys.includes(key)) return;
         const patch = { [key]: value };
-        if (selected) {
+        if (selected.length) {
             setShapes((current) =>
                 current.map((shape) =>
-                    shape.id === selected.id ? applyStyle(shape, patch) : shape
+                    idSet.has(shape.id) ? applyStyle(shape, patch) : shape
                 )
             );
         } else {
@@ -48,9 +56,19 @@ export function useShapeStyle(
     }
 
     function move(move: LayerMove) {
-        if (selected)
-            setShapes((current) => reorder(current, selected.id, move));
+        if (selected.length === 1)
+            setShapes((current) => reorder(current, selected[0].id, move));
     }
-    return { kind, style, change, move, index, count: shapes.length };
+    return {
+        kind,
+        style,
+        keys,
+        mixed: summary.mixed,
+        selectedCount: selected.length,
+        change,
+        move,
+        index,
+        count: shapes.length,
+    };
 }
 export type ShapeControls = ReturnType<typeof useShapeStyle>;

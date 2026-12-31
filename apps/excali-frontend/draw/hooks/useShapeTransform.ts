@@ -1,145 +1,81 @@
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useLayoutEffect, useCallback } from "react";
 import type Konva from "konva";
 import type { Shape, SetShapes } from "../types";
+import { transformShape, type NodeTransform } from "../utils/geometry";
 
 export function useShapeTransform(
     shapes: Shape[],
     setShapes: SetShapes,
-    selectedId: string | null
+    ids: string[],
+    editingId?: string
 ) {
     const transformerRef = useRef<Konva.Transformer>(null);
     const nodeRefs = useRef(new Map<string, Konva.Node>());
-    useEffect(() => {
-        const transformer = transformerRef.current;
-        const selectedNode = selectedId
-            ? nodeRefs.current.get(selectedId)
-            : null;
 
-        transformer?.nodes(selectedNode ? [selectedNode] : []);
-        transformer?.getLayer()?.batchDraw();
-    }, [selectedId, shapes]);
+    const sync = useCallback(() => {
+        const transformer = transformerRef.current;
+        if (!transformer) return;
+        const nodes: Konva.Node[] = [];
+        for (const id of ids) {
+            const node = nodeRefs.current.get(id);
+            if (node) nodes.push(node);
+        }
+        transformer.nodes(nodes);
+        transformer.getLayer()?.batchDraw();
+    }, [ids]);
+
+    useLayoutEffect(sync, [sync, shapes, editingId]);
 
     const registerNode = useCallback(
         (id: string, node: Konva.Node | null) => {
-            if (node) {
-                nodeRefs.current.set(id, node);
-                if (id === selectedId) {
-                    transformerRef.current?.nodes([node]);
-                    transformerRef.current?.getLayer()?.batchDraw();
-                }
-            } else {
+            if (!node) {
                 nodeRefs.current.delete(id);
+                return;
             }
+            nodeRefs.current.set(id, node);
+            // Images can finish loading after the selection has been attached.
+            if (ids.includes(id)) sync();
         },
-        [selectedId]
+        [ids, sync]
+    );
+
+    const commit = useCallback(
+        (nodes: Konva.Node[]) => {
+            // Snapshot before resetting scales. React updaters never read mutable nodes.
+            const transforms = new Map<string, NodeTransform>();
+            for (const node of nodes) {
+                transforms.set(node.id(), {
+                    x: node.x(),
+                    y: node.y(),
+                    scaleX: node.scaleX(),
+                    scaleY: node.scaleY(),
+                });
+                node.scale({ x: 1, y: 1 });
+            }
+            setShapes((current) =>
+                current.map((shape) => {
+                    const transform = transforms.get(shape.id);
+                    return transform ? transformShape(shape, transform) : shape;
+                })
+            );
+        },
+        [setShapes]
     );
 
     const handleDragEnd = useCallback(
-        (shape: Shape, node: Konva.Node) => {
-            const deltaX =
-                node.x() -
-                (shape.type === "line" || shape.type === "arrow"
-                    ? shape.x1
-                    : shape.x);
-            const deltaY =
-                node.y() -
-                (shape.type === "line" || shape.type === "arrow"
-                    ? shape.y1
-                    : shape.y);
-
-            setShapes((current) =>
-                current.map((item) => {
-                    if (item.id !== shape.id) return item;
-
-                    if (item.type === "line" || item.type === "arrow") {
-                        return {
-                            ...item,
-                            x1: item.x1 + deltaX,
-                            y1: item.y1 + deltaY,
-                            x2: item.x2 + deltaX,
-                            y2: item.y2 + deltaY,
-                        };
-                    }
-
-                    return {
-                        ...item,
-                        x: item.x + deltaX,
-                        y: item.y + deltaY,
-                    };
-                })
-            );
+        (node: Konva.Node) => {
+            const attached = transformerRef.current?.nodes() ?? [];
+            // Konva moves every attached node and fires dragend on each. Commit once.
+            if (!attached.includes(node)) commit([node]);
+            else if (node === attached[0]) commit(attached);
         },
-        [setShapes]
+        [commit]
     );
 
-    const handleTransformEnd = useCallback(
-        (shape: Shape, node: Konva.Node) => {
-            const scaleX = node.scaleX();
-            const scaleY = node.scaleY();
-            node.scaleX(1);
-            node.scaleY(1);
-
-            setShapes((current) =>
-                current.map((item) => {
-                    if (item.id !== shape.id) return item;
-
-                    if (item.type === "pencil") {
-                        // Bake Konva's scale into alternating X and Y offsets.
-                        return {
-                            ...item,
-                            x: node.x(),
-                            y: node.y(),
-                            points: item.points.map(
-                                (value, index) =>
-                                    value * (index % 2 === 0 ? scaleX : scaleY)
-                            ),
-                        };
-                    }
-
-                    if (item.type === "line" || item.type === "arrow") {
-                        const dx = item.x2 - item.x1;
-                        const dy = item.y2 - item.y1;
-
-                        return {
-                            ...item,
-                            x1: node.x(),
-                            y1: node.y(),
-                            x2: node.x() + dx * scaleX,
-                            y2: node.y() + dy * scaleY,
-                        };
-                    }
-
-                    if (item.type === "circle") {
-                        return {
-                            ...item,
-                            x: node.x(),
-                            y: node.y(),
-                            width: Math.max(4, item.width * scaleX),
-                            height: Math.max(4, item.height * scaleY),
-                        };
-                    }
-
-                    if (item.type === "text") {
-                        return {
-                            ...item,
-                            x: node.x(),
-                            y: node.y(),
-                            fontSize: Math.max(8, item.fontSize * scaleY),
-                        };
-                    }
-
-                    return {
-                        ...item,
-                        x: node.x(),
-                        y: node.y(),
-                        width: Math.max(4, node.width() * scaleX),
-                        height: Math.max(4, node.height() * scaleY),
-                    };
-                })
-            );
-        },
-        [setShapes]
-    );
+    function handleTransformEnd() {
+        const nodes = transformerRef.current?.nodes();
+        if (nodes?.length) commit(nodes);
+    }
 
     return {
         transformerRef,

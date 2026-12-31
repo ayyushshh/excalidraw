@@ -16,7 +16,7 @@ export const toolKinds: Partial<Record<Tool, Kind>> = {
 export const widths = [1, 2, 5] as const;
 export const fontSizes = [14, 18, 26, 36] as const;
 export const fonts = {
-    handwritten: '"Segoe Print", "Comic Sans MS", cursive',
+    handwritten: '"Caveat", "Segoe Print", "Comic Sans MS", cursive',
     sans: "Arial, sans-serif",
     mono: '"Courier New", monospace',
 };
@@ -31,7 +31,7 @@ export function defaultStyle(theme: Theme): Style {
         edge: "rounded",
         opacity: 100,
         fontSize: 18,
-        fontFamily: "sans",
+        fontFamily: "handwritten",
         fontWeight: "normal",
         align: "left",
     };
@@ -132,4 +132,20 @@ export function reorder(shapes: Shape[], id: string, move: LayerMove) {
     next.splice(index, 1);
     next.splice(targets[move], 0, shapes[index]);
     return next;
+}
+
+// A group exposes only keys supported by every member.
+export function selectionStyles(selected: Shape[]) {
+    const styles = selected.map(styleOf);
+    const keys = selected.length
+        ? capabilities[selected[0].type].filter((key) =>
+              selected.every((shape) => capabilities[shape.type].includes(key))
+          )
+        : [];
+    const mixed = new Set(
+        keys.filter((key) =>
+            styles.some((style) => style[key] !== styles[0][key])
+        )
+    );
+    return { keys, mixed, first: styles[0] };
 }

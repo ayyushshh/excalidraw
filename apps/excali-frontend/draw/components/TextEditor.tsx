@@ -73,7 +73,7 @@ export default function TextEditor({
                         bg-transparent p-0
                         outline-none
                     "
-            placeholder="Type something..."
+            aria-label="Canvas text"
         />
     );
 }

@@ -83,7 +83,9 @@ export function useViewport(
             if (
                 target instanceof HTMLElement &&
                 (target.isContentEditable ||
-                    target.closest("input,textarea,select,.properties button"))
+                    target.closest(
+                        "input,textarea,select,.properties button,.edit-controls button"
+                    ))
             )
                 return;
             event.preventDefault();
