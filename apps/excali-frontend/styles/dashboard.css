@@ -1,0 +1,128 @@
+.dashboard-heading {
+    max-width: 100%;
+}
+.dashboard-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    width: 100%;
+    align-items: start;
+    gap: clamp(32px, 6vw, 86px);
+    margin-top: 44px;
+}
+.dashboard-columns .local-note {
+    margin: auto;
+    max-width: 330px;
+}
+.my-rooms {
+    text-align: left;
+    min-width: 0;
+}
+.my-rooms h2 {
+    font-size: 24px;
+    letter-spacing: -0.04em;
+    font-weight: 660;
+    margin: 0 0 12px;
+}
+.room-filters {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+}
+.room-filters button {
+    border-radius: 6px;
+    padding: 6px 13px;
+    font-size: 14px;
+    font-weight: 540;
+    color: var(--muted);
+}
+.room-filters button:hover,
+.room-list a:hover {
+    background: var(--warm);
+}
+.room-filters button[aria-pressed="true"] {
+    color: var(--accent);
+    background: var(--active);
+}
+.room-list li {
+    border-bottom: 1px solid var(--line);
+}
+.room-list a {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 15px 10px;
+    border-radius: 8px;
+}
+.room-icon {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    background: var(--active);
+    color: var(--accent);
+    border-radius: 9px;
+    flex-shrink: 0;
+}
+.room-icon.joined {
+    background: var(--lavender);
+    color: #714598;
+}
+.room-name {
+    flex: 1;
+    min-width: 0;
+}
+.room-name strong {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    font-weight: 590;
+    letter-spacing: -0.02em;
+    font-size: 16px;
+}
+.room-name span {
+    font-size: 13px;
+    color: var(--muted);
+}
+.room-list a > svg {
+    color: var(--muted);
+    flex-shrink: 0;
+}
+.empty-rooms {
+    padding: 40px 8px;
+    text-align: center;
+}
+.empty-rooms svg {
+    margin: 0 auto 12px;
+    color: var(--muted);
+}
+.empty-rooms strong {
+    font-weight: 600;
+}
+.empty-rooms p {
+    font-size: 14px;
+    margin-top: 3px;
+}
+.join-warning {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    background: var(--surface);
+    padding: 10px 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+@media (max-width: 800px) {
+    .dashboard {
+        width: min(92%, 520px);
+        margin: 36px auto;
+    }
+    .dashboard-columns {
+        grid-template-columns: minmax(0, 1fr);
+        margin-top: 28px;
+    }
+}

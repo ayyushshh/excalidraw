@@ -1,6 +1,6 @@
 # Inklet product and integration guide
 
-[Study index](README.md) · [Light homepage](screenshots/home.jpg) · [Dark homepage](screenshots/dark.jpg) · [Mobile](screenshots/mobile.jpg) · [Registration](screenshots/signup.jpg) · [Dashboard](screenshots/dashboard.jpg) · [Editor](screenshots/editor.jpg)
+[Study index](README.md) · [Light homepage](screenshots/home.jpg) · [Dark homepage](screenshots/dark.jpg) · [Mobile](screenshots/mobile.jpg) · [Registration](screenshots/signup.jpg) · [Earlier dashboard](screenshots/dashboard.jpg) · [Editor](screenshots/editor.jpg)
 
 ## Start the product
 
@@ -25,7 +25,7 @@ Open the frontend URL printed by Next.js, normally http://localhost:3000. Next c
 3. The dashboard and canvas are server pages. requireUser asks Express to authenticate the token. If absent or rejected, visitors go to sign-in with a safe return path. The room route checks the slug with the protected room API before rendering the editor. An unavailable service shows a retry message. An unknown slug offers a return to the dashboard.
 4. AuthForm uses a server action. Express validates the credentials using the existing shared validators, hashes or compares passwords and issues its normal JWT. The action checks both HTTP status and the JSON success flag because some failures use HTTP 200. It stores the returned token in the existing token cookie for one hour, with HttpOnly, SameSite Lax and Secure in production. The UI never needs the JWT value.
 5. A single read-only GET /api/v1/user/session handler was added to the existing HTTP user router. Its existing protect middleware verifies the JWT and loads the user. Only the user ID and name are returned. The frontend uses the existing Bearer header support. No new authentication provider, user table or signing logic was introduced.
-6. The room form calls POST /api/v1/room/create or GET /api/v1/room/[slug]. Joining checks that a room exists. There is no active membership-writing endpoint or list of recent rooms. The dashboard reflects that distinction.
+6. The form posts to /api/v1/room/create or /api/v1/room/join. The [dashboard guide](DASHBOARD.md) explains how GET /api/v1/room lists the signed-in user’s created and joined rooms.
 7. SessionWatch checks the protected status endpoint on focus, page restoration and every minute while visible. HTTP 401 returns to sign-in. A network failure leaves a mounted local drawing alone. Logout calls POST /api/v1/user/logout and clears the browser cookie. The backend's existing JWT issuance and revocation policies remain unchanged.
 
 ## Product source map
@@ -62,6 +62,9 @@ apps/
         AuthPage.tsx                    Shared server page and redirects
         AuthForm.tsx                    Fields, visibility and action errors
       dashboard/Rooms.tsx               Create and join modes
+      dashboard/RoomList.tsx            Server fetch and retry
+      dashboard/RoomBrowser.tsx         Room filters and links
+      editor/JoinFromLink.tsx           Record a shared-link visit
       editor/
         RoomEditor.tsx                  Existing client editor moved from the page
         RoomMenu.tsx                    Dashboard link, room URL and account
@@ -86,7 +89,8 @@ apps/
       marketing.css                     Navigation, typography and artist motion
       preview.css                       Illustrated board
       sections.css                      Feature, roadmap, steps and footer
-      account.css                       Authentication, dashboard and account menu
+      account.css                       Authentication and account menu
+      dashboard.css                     Dashboard layout and room list
       responsive.css                    Narrow layouts and theme adjustments
     public/
       fonts/inter/Inter.ttf             Local variable interface font

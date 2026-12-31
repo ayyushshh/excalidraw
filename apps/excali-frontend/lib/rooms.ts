@@ -23,3 +23,10 @@ export function destination(value: unknown) {
     const slug = roomName(value.slice(8));
     return validRoom(slug) ? roomPath(slug) : "/inside";
 }
+
+export type DashboardRoom = {
+    id: number;
+    slug: string;
+    role: "created" | "joined";
+    addedAt: string;
+};

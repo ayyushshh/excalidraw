@@ -19,6 +19,7 @@ model User{
   photo String?
   createdAt DateTime @default(now())
   rooms Room[]
+  memberships RoomMembership[]
   chats Chat[]
 }
 
@@ -29,6 +30,20 @@ model Room{
   adminId String
   admin User @relation(fields: [adminId], references: [id])
   chats Chat[]
+  memberships RoomMembership[]
+
+  @@index([adminId])
+}
+
+model RoomMembership {
+  userId String
+  roomId Int
+  joinedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roomId])
+  @@index([roomId])
 }
 
 model Chat{

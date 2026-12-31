@@ -1,3 +1,4 @@
+import JoinFromLink from "@/components/editor/JoinFromLink";
 import RoomEditor from "@/components/editor/RoomEditor";
 import SessionWatch from "@/components/shared/SessionWatch";
 import Unavailable from "@/components/shared/Unavailable";
@@ -22,6 +23,9 @@ export default async function Canvas({
     return (
         <>
             <SessionWatch />
+            {result.data.needsJoin && (
+                <JoinFromLink key={roomId} slug={roomId} />
+            )}
             <RoomEditor key={roomId} roomId={roomId} name={user.name} />
         </>
     );

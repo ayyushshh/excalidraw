@@ -1,6 +1,7 @@
 import { ApiResponse } from '../apiResponse.js';
 import type { Request, Response} from 'express';
 import { roomValidator } from '@repo/common-backend/validators';
+import { joinRoom, listRooms } from "@repo/db/rooms";
 import prisma from '@repo/db/schema';
 
 const roomCreation = async (req : Request, res : Response<ApiResponse>) => {
@@ -53,56 +54,27 @@ const roomCreation = async (req : Request, res : Response<ApiResponse>) => {
     })
 }
 
-// const roomJoin = async (req : Request, res : Response<ApiResponse>) => {
-//     const { slug } = await req.body;
-//     const userID = req.user.id;
-//     if(!userID){
-//         return res.json({
-//             status: 400,
-//             success: false,
-//             message: "User not found"
-//         })
-//     }    
-//     const validation = roomValidator.safeParse({ slug });
-//     if(!validation.success){
-//         return res.json({
-//             status: 400,
-//             success: false,
-//             message: validation.error.issues[0]?.message || 'Invalid data'
-//         })
-//     }
-//     // finding in database
-//     const getRoomId = await slugToRoomId(slug);
-//     if(!getRoomId){
-//         return res.json({
-//             status: 400,
-//             success: false,
-//             message: "Room not found"
-//         })
-//     }
+export async function myRooms(req: Request, res: Response) {
+    if (!req.userId) return res.status(401).json({ success: false });
+    const rooms = await listRooms(prisma, req.userId);
+    return res.json({ success: true, data: { rooms } });
+}
 
-//     const createRoomInUser = await prisma.user.update({
-//         where: {
-//             id: userID
-//         },
-//         data: {
-//             rooms: {
-//                 set: [getRoomId]
-//             }
-//         }
-//     })
-
-//     return res.json({
-//         status: 200,
-//         success: true,
-//         message: "Room joined successfully"
-//     })
-// }
+export async function roomJoin(req: Request, res: Response) {
+    if (!req.userId) return res.status(401).json({ success: false });
+    const slug = typeof req.body?.slug === "string" ? req.body.slug.trim() : "";
+    if (!slug) return res.status(400).json({ success: false, message: "Enter a room name." });
+    const room = await joinRoom(prisma, req.userId, slug);
+    if (!room) return res.status(404).json({ success: false, message: "Room not found" });
+    return res.json({ success: true, data: room });
+}
 
 const checkRoomExist = async (req: Request, res: Response) => {
     const roomName = String(req.params.slugName);
-    const room = await prisma.room.findFirst({
-        where: { slug: roomName }
+    if (!req.userId) return res.status(401).json({ success: false });
+    const room = await prisma.room.findUnique({
+        where: { slug: roomName },
+        include: { memberships: { where: { userId: req.userId }, select: { roomId: true } } },
     })
     if (!room) {
         return res.status(200).json({
@@ -110,10 +82,11 @@ const checkRoomExist = async (req: Request, res: Response) => {
             success: false
         })
     }
+    const { memberships, ...details } = room;
     return res.status(200).json({
         message: "Room found",
         success: true,
-        data: room
+        data: { ...details, needsJoin: room.adminId !== req.userId && memberships.length === 0 }
     })
 }
 
@@ -177,14 +150,4 @@ export {
     roomCreation,
     getChats,
     checkRoomExist
-}
-
-const slugToRoomId = async function (slug : string){
-    if(!slug) return;
-    const roomId = await prisma.room.findFirst({
-        where: {
-            slug: slug
-        }
-    })
-    return roomId?.id;
 }

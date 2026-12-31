@@ -1,6 +1,6 @@
 # Drawing frontend study guide
 
-Start the HTTP service and frontend using the [product guide](PRODUCT.md). Sign in, then create or join a room. The editor restores the room drawing from localStorage. The numbered chapters below are a snapshot of the drawing implementation before the product redesign. The editor component now lives at `components/editor/RoomEditor.tsx`.
+Start the HTTP service and frontend using the [product guide](PRODUCT.md). Sign in, then [create or join a room](DASHBOARD.md). The editor restores the room drawing from localStorage. The numbered chapters below are a snapshot of the drawing implementation before the product redesign. The editor component now lives at `components/editor/RoomEditor.tsx`.
 
 ## Where to begin
 

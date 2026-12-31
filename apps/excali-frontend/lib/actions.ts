@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { request, unavailable } from "./api";
@@ -46,9 +47,10 @@ export async function openRoom(_state: string, form: FormData) {
     const slug = String(form.get("slug") ?? "").trim();
     if (!validRoom(slug)) return "Enter a room name without slashes.";
     const create = form.get("mode") === "create";
-    const { status, result } = create
-        ? await request("room/create", { slug })
-        : await request("room/" + encodeURIComponent(slug));
+    const { status, result } = await request(
+        create ? "room/create" : "room/join",
+        { slug }
+    );
     if (status === 401)
         redirect(
             "/signin?next=" +
@@ -57,5 +59,17 @@ export async function openRoom(_state: string, form: FormData) {
     if (status >= 500) return unavailable;
     if (status !== 200 || !result?.success || result.data?.slug !== slug)
         return result?.message || "Could not open the room.";
+    revalidatePath("/inside");
     redirect(roomPath(slug));
+}
+
+// Only a mounted invitation records a visit. A prefetched link must remain read-only.
+export async function joinFromLink(slug: string) {
+    if (!validRoom(slug)) return false;
+    const { status, result } = await request("room/join", { slug });
+    if (status === 401)
+        redirect("/signin?next=" + encodeURIComponent(roomPath(slug)));
+    if (!result?.success || result.data?.slug !== slug) return false;
+    revalidatePath("/inside");
+    return true;
 }

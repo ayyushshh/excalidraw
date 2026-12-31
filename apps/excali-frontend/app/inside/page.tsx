@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import RoomList from "@/components/dashboard/RoomList";
+import AppLoader from "@/components/shared/AppLoader";
 import { requireUser } from "@/lib/api";
 import Brand from "@/components/shared/Brand";
 import Account from "@/components/shared/Account";
@@ -22,14 +25,30 @@ export default async function Inside() {
                 </div>
             </header>
             <main className="dashboard">
-                <Spark />
-                <h1>Hello, {user.name}.</h1>
-                <p>What would you like to draw today?</p>
-                <Rooms />
-                <p className="local-note">
-                    Drawings save in this browser. Room names can be shared, but
-                    live drawing sync is coming soon.
-                </p>
+                <header className="dashboard-heading">
+                    <Spark />
+                    <h1>Hello, {user.name}.</h1>
+                    <p>Start a new board or pick up where you left off.</p>
+                </header>
+                <div className="dashboard-columns">
+                    <section aria-label="Create or join a room">
+                        <Rooms />
+                        <p className="local-note">
+                            Room names follow your account. Drawings are saved
+                            in this browser.
+                        </p>
+                    </section>
+                    <section className="my-rooms" aria-labelledby="rooms-title">
+                        <h2 id="rooms-title">Your rooms</h2>
+                        <Suspense
+                            fallback={
+                                <AppLoader inline label="Loading rooms" />
+                            }
+                        >
+                            <RoomList />
+                        </Suspense>
+                    </section>
+                </div>
             </main>
         </>
     );

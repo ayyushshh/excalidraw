@@ -9,7 +9,8 @@
     "db:push": "prisma db push"
   },
   "exports": {
-    "./schema": "./src/index.ts"
+    "./schema": "./src/index.ts",
+    "./rooms": "./src/rooms.ts"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

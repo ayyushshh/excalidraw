@@ -1,4 +1,5 @@
 import "server-only";
+import type { DashboardRoom } from "./rooms";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -6,7 +7,13 @@ type Result = {
     success: boolean;
     message?: string;
     jwtToken?: string;
-    data?: { name?: string; id?: string; slug?: string };
+    data?: {
+        name?: string;
+        id?: string;
+        slug?: string;
+        needsJoin?: boolean;
+        rooms?: DashboardRoom[];
+    };
 };
 export const unavailable =
     "The account service is unavailable. Please try again shortly.";
