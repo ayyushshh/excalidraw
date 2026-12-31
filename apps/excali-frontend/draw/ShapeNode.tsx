@@ -1,6 +1,14 @@
 "use client";
+import { outline } from "./utils/outline";
+import {
+    cornerRadius,
+    opacityOf,
+    strokeProps,
+    styleOf,
+    textLayout,
+} from "./utils/shapeStyles";
 
-import { useCallback, useEffect, useState } from "react";
+import { memo, useMemo, useCallback, useEffect, useState } from "react";
 import Konva from "konva";
 import {
     Arrow,
@@ -14,6 +22,7 @@ import {
 import type { Shape as DrawingShape, Tool } from "./types";
 
 type Props = {
+    hitWidth?: number;
     shape: DrawingShape;
     tool: Tool;
     registerNode: (id: string, node: Konva.Node | null) => void;
@@ -24,7 +33,8 @@ type Props = {
     onImageError: (id: string) => void;
 };
 
-export default function ShapeNode({
+function ShapeNode({
+    hitWidth,
     shape,
     tool,
     registerNode,
@@ -40,8 +50,10 @@ export default function ShapeNode({
         [registerNode, shape.id]
     );
 
+    const src = shape.type === "image" ? shape.src : undefined;
+    const id = shape.id;
     useEffect(() => {
-        if (shape.type !== "image") return;
+        if (!src) return;
 
         let isCurrent = true;
         const nextImage = new window.Image();
@@ -50,9 +62,9 @@ export default function ShapeNode({
             if (isCurrent) setImage(nextImage);
         };
         nextImage.onerror = () => {
-            if (isCurrent) onImageError(shape.id);
+            if (isCurrent) onImageError(id);
         };
-        nextImage.src = shape.src;
+        nextImage.src = src;
 
         return () => {
             isCurrent = false;
@@ -60,7 +72,7 @@ export default function ShapeNode({
             nextImage.onerror = null;
             nextImage.src = "";
         };
-    }, [shape, onImageError]);
+    }, [src, id, onImageError]);
 
     const handleSelect = (event: Konva.KonvaEventObject<MouseEvent>) => {
         if (tool === "Pointer") {
@@ -74,12 +86,10 @@ export default function ShapeNode({
             onSelect(shape.id);
         }
     };
-    const handleDragEnd = (
-        event: Konva.KonvaEventObject<DragEvent>
-    ) => onDragEnd(shape, event.target);
-    const handleTransformEnd = (
-        event: Konva.KonvaEventObject<Event>
-    ) => onTransformEnd(shape, event.target);
+    const handleDragEnd = (event: Konva.KonvaEventObject<DragEvent>) =>
+        onDragEnd(shape, event.target);
+    const handleTransformEnd = (event: Konva.KonvaEventObject<Event>) =>
+        onTransformEnd(shape, event.target);
     const handleTextDoubleClick = (
         event: Konva.KonvaEventObject<MouseEvent>
     ) => {
@@ -89,7 +99,18 @@ export default function ShapeNode({
         }
     };
 
+    const style = styleOf(shape);
+    const radius =
+        shape.type === "diamond" || shape.type === "rect"
+            ? cornerRadius(style, shape.width, shape.height)
+            : 0;
+    const sceneFunc = useMemo(
+        () => outline(shape, radius, style.roughness),
+        [shape, radius, style.roughness]
+    );
+    const stroke = { ...strokeProps(style), sceneFunc };
     const commonProps = {
+        opacity: opacityOf(style.opacity),
         id: shape.id,
         ref: nodeRef,
         draggable: tool === "Pointer",
@@ -107,14 +128,9 @@ export default function ShapeNode({
                 y={shape.y}
                 width={shape.width}
                 height={shape.height}
-                cornerRadius={Math.min(
-                    12,
-                    shape.width / 2,
-                    shape.height / 2
-                )}
-                stroke={shape.color}
-                strokeWidth={2}
-                fill="rgba(0, 0, 0, 0)"
+                cornerRadius={radius}
+                {...stroke}
+                fill={style.fill}
             />
         );
     }
@@ -127,9 +143,8 @@ export default function ShapeNode({
                 y={shape.y}
                 radiusX={shape.width / 2}
                 radiusY={shape.height / 2}
-                stroke={shape.color}
-                strokeWidth={2}
-                fill="rgba(0, 0, 0, 0)"
+                {...stroke}
+                fill={style.fill}
             />
         );
     }
@@ -141,9 +156,8 @@ export default function ShapeNode({
                 x={shape.x1}
                 y={shape.y1}
                 points={[0, 0, shape.x2 - shape.x1, shape.y2 - shape.y1]}
-                stroke={shape.color}
-                strokeWidth={shape.strokeWidth}
-                hitStrokeWidth={16}
+                {...stroke}
+                hitStrokeWidth={hitWidth}
                 lineCap="round"
                 lineJoin="round"
             />
@@ -157,12 +171,12 @@ export default function ShapeNode({
                 x={shape.x1}
                 y={shape.y1}
                 points={[0, 0, shape.x2 - shape.x1, shape.y2 - shape.y1]}
-                stroke={shape.color}
+                {...stroke}
                 fill={shape.color}
-                strokeWidth={shape.strokeWidth}
+
                 pointerLength={14}
                 pointerWidth={12}
-                hitStrokeWidth={16}
+                hitStrokeWidth={hitWidth}
                 lineCap="round"
                 lineJoin="round"
             />
@@ -170,80 +184,20 @@ export default function ShapeNode({
     }
 
     if (shape.type === "diamond") {
-        const centerX = shape.width / 2;
-        const centerY = shape.height / 2;
-        const corners = [
-            { x: centerX, y: 0 },
-            { x: shape.width, y: centerY },
-            { x: centerX, y: shape.height },
-            { x: 0, y: centerY },
-        ];
-        const roundedCorners = corners.map((corner, index) => {
-            const previous =
-                corners[(index + corners.length - 1) % corners.length];
-            const next = corners[(index + 1) % corners.length];
-            const pointToward = (target: { x: number; y: number }) => {
-                const dx = target.x - corner.x;
-                const dy = target.y - corner.y;
-                const length = Math.hypot(dx, dy);
-                if (length === 0) return { ...corner };
-                const distance = Math.min(10, length / 4);
-
-                return {
-                    x: corner.x + (dx / length) * distance,
-                    y: corner.y + (dy / length) * distance,
-                };
-            };
-
-            return {
-                before: pointToward(previous),
-                after: pointToward(next),
-            };
-        });
-
         return (
             <KonvaShape
                 {...commonProps}
+                {...stroke}
                 x={shape.x}
                 y={shape.y}
                 width={shape.width}
                 height={shape.height}
-                stroke={shape.color}
-                strokeWidth={2}
-                fill="rgba(0, 0, 0, 0)"
-                sceneFunc={(context, node) => {
-                    context.beginPath();
-                    context.moveTo(
-                        roundedCorners[0].after.x,
-                        roundedCorners[0].after.y
-                    );
-
-                    for (let index = 1; index <= corners.length; index++) {
-                        const cornerIndex = index % corners.length;
-                        const roundedCorner =
-                            roundedCorners[cornerIndex];
-                        const corner = corners[cornerIndex];
-
-                        context.lineTo(
-                            roundedCorner.before.x,
-                            roundedCorner.before.y
-                        );
-                        context.quadraticCurveTo(
-                            corner.x,
-                            corner.y,
-                            roundedCorner.after.x,
-                            roundedCorner.after.y
-                        );
-                    }
-
-                    context.closePath();
-                    context.fillStrokeShape(node);
-                }}
+                fill={style.fill}
             />
         );
     }
-
     if (shape.type === "text") {
+        const layout = textLayout(shape.text, style);
         return (
             <Text
                 {...commonProps}
@@ -251,12 +205,11 @@ export default function ShapeNode({
                 y={shape.y}
                 text={shape.text}
                 fontSize={shape.fontSize}
-                fontFamily="sans-serif"
-                fontStyle={
-                    shape.fontWeight === "normal"
-                        ? "normal"
-                        : "bold"
-                }
+                fontFamily={layout.fontFamily}
+                width={layout.width}
+                wrap="none"
+                align={style.align}
+                fontStyle={layout.weight}
                 fill={shape.color}
                 onDblClick={handleTextDoubleClick}
                 onDblTap={() => {
@@ -286,14 +239,15 @@ export default function ShapeNode({
                 x={shape.x}
                 y={shape.y}
                 points={shape.points}
-                stroke={shape.color}
-                strokeWidth={shape.strokeWidth}
+                {...stroke}
                 lineCap="round"
                 lineJoin="round"
-                hitStrokeWidth={16}
+                hitStrokeWidth={hitWidth}
             />
         );
     }
 
     return null;
 }
+
+export default memo(ShapeNode);

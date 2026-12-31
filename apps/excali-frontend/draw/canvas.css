@@ -1,0 +1,310 @@
+.drawing-app {
+    --paper: #fafafa;
+    --surface: #ffffff;
+    --ink: #282936;
+    --muted: #636573;
+    --line: #e5e5ec;
+    --well: #f2f2f6;
+    --hover: #eaeaf1;
+    --accent: #6356d6;
+    --active: #eae7ff;
+    --shadow: 0 2px 5px #20203708, 0 6px 22px #20203708;
+    color-scheme: light;
+    color: var(--ink);
+    background: var(--paper);
+    position: relative;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: var(--font-geist-sans), Arial, sans-serif;
+    font-size: 13px;
+}
+.drawing-app[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #161619;
+    --surface: #232329;
+    --ink: #f1f1f5;
+    --muted: #bbbcc9;
+    --line: #393941;
+    --well: #303038;
+    --hover: #40404c;
+    --accent: #c0b7ff;
+    --active: #463e70;
+    --shadow: 0 3px 15px #0002;
+}
+.drawing-app .surface {
+    position: absolute;
+    z-index: 30;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    user-select: none;
+}
+.drawing-app button {
+    display: flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.drawing-app button:hover:not(:disabled) {
+    background-color: var(--hover);
+}
+.drawing-app button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.drawing-app button[aria-pressed="true"] {
+    background-color: var(--active);
+    color: var(--accent);
+}
+.drawing-app button:focus-visible,
+.drawing-app .custom-color:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.drawing-app .tools {
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    padding: 5px;
+}
+.tools button:is([aria-label="Rectangle"], [aria-label="Eraser"]) {
+    margin-left: 10px;
+}
+.tools button:is([aria-label="Rectangle"], [aria-label="Eraser"])::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    width: 1px;
+    height: 18px;
+    background: var(--line);
+}
+.tools .tool-tip {
+    position: absolute;
+    top: calc(100% + 10px);
+    padding: 5px 9px;
+    border-radius: 6px;
+    color: var(--surface);
+    background: var(--ink);
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+}
+.tools button:hover .tool-tip,
+.tools button:focus-visible .tool-tip {
+    opacity: 1;
+    transition: opacity 0.12s 0.35s;
+}
+.drawing-app .theme-toggle {
+    top: 12px;
+    right: 16px;
+    width: 42px;
+    height: 42px;
+}
+.drawing-app .zoom-controls {
+    display: flex;
+    align-items: center;
+    bottom: 16px;
+    padding: 4px;
+    gap: 2px;
+}
+.zoom-controls button {
+    width: 31px;
+    height: 31px;
+}
+.zoom-controls button:nth-child(2) {
+    width: 54px;
+    font-size: 12px;
+}
+.zoom-controls .divider {
+    width: 1px;
+    height: 17px;
+    margin: 0 3px;
+    background: var(--line);
+}
+.properties,
+.panel-toggle {
+    top: 74px;
+    left: 16px;
+}
+.drawing-app .panel-toggle {
+    width: 40px;
+    height: 40px;
+}
+.drawing-app .properties {
+    width: 222px;
+    max-height: calc(100dvh - 146px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 12px 14px 16px;
+}
+.properties > * {
+    flex-shrink: 0;
+    min-width: 0;
+}
+.properties header {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 9px;
+}
+.properties header strong {
+    font-size: 14px;
+    font-weight: 600;
+}
+.properties header span {
+    font-size: 11px;
+    color: var(--muted);
+}
+.properties header button {
+    width: 25px;
+    height: 25px;
+    margin-left: auto;
+    color: var(--muted);
+}
+.properties legend,
+.opacity-control span {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+.properties .choices,
+.properties .swatches {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.properties .choices button {
+    background: var(--well);
+    height: 30px;
+    flex: 1;
+    font-weight: 500;
+}
+.properties .choices button[aria-pressed="true"] {
+    background: var(--active);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px
+        color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.properties .swatches {
+    justify-content: space-between;
+    gap: 3px;
+    padding: 2px;
+}
+.properties .swatches button,
+.properties .custom-color {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid #8884;
+    cursor: pointer;
+    background-color: var(--well);
+}
+.swatches button[aria-pressed="true"],
+.custom-color[data-active="true"] {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.swatches svg {
+    color: white;
+    filter: drop-shadow(0 1px 1px #0009) drop-shadow(0 0 1px #0007);
+}
+.custom-color:not([data-active="true"]) svg {
+    color: var(--ink);
+    filter: none;
+}
+.custom-color input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+.swatches .checker {
+    background: repeating-conic-gradient(#cacbd3 0 25%, white 0 50%) center/10px
+        10px;
+}
+.opacity-control span {
+    display: flex;
+    justify-content: space-between;
+}
+.opacity-control output {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+.opacity-control input {
+    display: block;
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 16px;
+}
+@media (pointer: coarse) {
+    .tools button,
+    .zoom-controls button {
+        width: 39px;
+        height: 39px;
+    }
+    .properties .choices button {
+        height: 36px;
+    }
+    .properties .swatches button,
+    .properties .custom-color {
+        width: 26px;
+        height: 26px;
+    }
+}
+@media (max-width: 610px) {
+    .drawing-app .tools {
+        top: 8px;
+        left: 8px;
+        right: 58px;
+        transform: none;
+        overflow-x: auto;
+        scrollbar-width: thin;
+    }
+    .tools .tool-tip {
+        display: none;
+    }
+    .drawing-app .theme-toggle {
+        top: 8px;
+        right: 8px;
+    }
+    .drawing-app .properties,
+    .drawing-app .panel-toggle {
+        left: 8px;
+        top: 72px;
+    }
+    .drawing-app .properties {
+        width: min(210px, calc(100vw - 16px));
+        padding: 10px;
+        gap: 10px;
+    }
+}
+@media (max-height: 510px) {
+    .drawing-app .properties {
+        gap: 10px;
+        max-height: calc(100dvh - 142px);
+    }
+}

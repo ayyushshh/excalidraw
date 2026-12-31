@@ -7,76 +7,61 @@ export type Tool =
     | "Text"
     | "Image"
     | "Pointer"
+    | "Hand"
     | "Eraser"
     | "Pencil";
 
-type ShapeBase = {
-    id: string;
+export type StrokeStyle = {
     color: string;
+    strokeWidth: number;
+    strokeStyle: "solid" | "dashed" | "dotted";
+};
+export type TextStyle = {
+    fontSize: number;
+    fontFamily: "handwritten" | "sans" | "mono";
+    fontWeight: "normal" | "bold" | "extra-bold";
+    align: "left" | "center" | "right";
+};
+export type Style = StrokeStyle &
+    TextStyle & {
+        fill: string;
+        opacity: number;
+        roughness: "architect" | "artist" | "cartoonist";
+        edge: "sharp" | "rounded";
+    };
+
+// Optional fields keep drawings made before the style panel readable.
+type Base = { id: string; opacity?: number };
+type Stroke = Base & { color: string } & Partial<StrokeStyle>;
+type Geometric = Stroke & Partial<Pick<Style, "roughness">>;
+type Box = Point & { width: number; height: number };
+type Closed = Geometric & Box & { fill?: string };
+type Segment = Geometric & {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    strokeWidth: number;
 };
 
 export type Shape =
-    | (ShapeBase & {
-          type: "rect";
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-      })
-    | (ShapeBase & {
-          type: "circle";
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-      })
-    | (ShapeBase & {
-          type: "line";
-          x1: number;
-          y1: number;
-          x2: number;
-          y2: number;
-          strokeWidth: number;
-      })
-    | (ShapeBase & {
-          type: "arrow";
-          x1: number;
-          y1: number;
-          x2: number;
-          y2: number;
-          strokeWidth: number;
-      })
-    | (ShapeBase & {
-          type: "diamond";
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-      })
-    | (ShapeBase & {
-          type: "text";
-          x: number;
-          y: number;
-          text: string;
-          fontSize: number;
-          fontWeight: "normal" | "bold" | "extra-bold";
-      })
-    | (ShapeBase & {
-          type: "image";
-          x: number;
-          y: number;
-          width: number;
-          height: number;
-          src: string;
-      })
-    | (ShapeBase & {
-          type: "pencil";
-          x: number;
-          y: number;
-          // Alternating X and Y offsets from the stroke's origin.
-          points: number[];
-          strokeWidth: number;
-      });
+    | (Closed & { type: "rect"; edge?: Style["edge"] })
+    | (Closed & { type: "diamond"; edge?: Style["edge"] })
+    | (Closed & { type: "circle" })
+    | (Segment & { type: "line" })
+    | (Segment & { type: "arrow" })
+    | (Stroke &
+          Point & { type: "pencil"; points: number[]; strokeWidth: number })
+    | (Base &
+          Point &
+          Partial<TextStyle> & {
+              type: "text";
+              text: string;
+              color: string;
+              fontSize: number;
+              fontWeight: TextStyle["fontWeight"];
+          })
+    | (Base & Box & { type: "image"; src: string; color?: string });
 
 export type Point = {
     x: number;
@@ -89,3 +74,6 @@ export function createShapeId() {
         `${Date.now()}-${Math.random().toString(36).slice(2)}`
     );
 }
+
+export type SetShapes = React.Dispatch<React.SetStateAction<Shape[]>>;
+export type SetSelection = React.Dispatch<React.SetStateAction<string | null>>;
